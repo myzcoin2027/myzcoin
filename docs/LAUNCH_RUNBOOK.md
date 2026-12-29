@@ -17,8 +17,21 @@
 - [x] ย้ายบันทึก mainnet ชุดเดิมไป `deployments/archive-mincoin-mainnet/`
 - [x] `CONFIRM_DEPLOY=arbitrumOne npx hardhat run scripts/deploy.ts --network arbitrumOne` แล้วรัน release-check และ verify บน Arbiscan — 38/38 ผ่าน, verified 4 contracts (token `0x0748B7c3…`, protocol `0x06950e69…`, verifier `0x1320a337…`, timelock `0x8375cc19…`)
 - [x] ใส่ address ใหม่ใน `frontend/src/deployments.ts`, white paper §7 และ `PROTOCOL_CONTRACT` ใน `backend/.env`
-- [ ] Safe ทำ batch `deployments/arbitrumOne-safe-tx-pause-legacy.json` เพื่อ pause protocol ชุดเดิม
+- [x] Safe ทำ batch `deployments/arbitrumOne-safe-tx-pause-legacy.json` แล้ว (protocol ชุดเดิม `paused() == true`)
 - [x] World ID Developer Portal: เปลี่ยนชื่อ app เป็น Myzcoin และสร้าง action `myzcoin-activate`
+
+## Hosting บน AWS (ap-south-1) — สถานะ
+
+เว็บและ API ใช้ CloudFront เดียวกัน: **https://d2zv3901x64rgv.cloudfront.net/**
+(`/` = S3 เว็บ, `/auth/*` และ `/health` = ALB → ECS Fargate `myzcoin/myzcoin-backend` พร้อม Redis sidecar)
+
+- [x] `infra/aws/deploy.sh` (รันใน CloudShell; idempotent) สร้าง ECR, SSM `/myzcoin/*`, role `myzcoin-ecs-execution`, ALB (รับเฉพาะ CloudFront + header ลับ), S3 + CloudFront
+- [x] KMS sign probe จริงด้วย task role `myzcoin-attestation-backend` ผ่าน (signer `0xD673…22b5`)
+- [x] เว็บโหลดได้และนับถอยหลังจาก `launchTime` บน mainnet; ALB เข้าตรงไม่ได้
+- [ ] **`WORLD_ID_RP_SIGNING_KEY` ผิด**: ค่าใน `backend/.env` เป็น address (20 bytes) ไม่ใช่ private key — backend จึงยัง start ไม่ได้ (service ตั้ง desired 0 ไว้)
+      → เอา RP signer private key จาก World Developer Portal (ถ้าไม่มีแล้วให้ rotate signing key) แล้วรันใน CloudShell: `bash ~/set-rp-key.sh` (พิมพ์ key แบบซ่อน, เก็บใน SSM, start service, ตรวจ `/health`)
+- [ ] ทดสอบ World App proof จริง + กล้องจริงบนมือถือ ที่ URL ข้างบน
+- Deploy ใหม่หลังแก้โค้ด: `bash infra/aws/bundle.sh` → อัปโหลด `~/Downloads/myzcoin-deploy.tgz` ขึ้น CloudShell → `tar xzf myzcoin-deploy.tgz && bash myzcoin-deploy/deploy.sh`
 
 ## ภาพรวม timeline
 

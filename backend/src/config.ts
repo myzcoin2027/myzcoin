@@ -71,9 +71,11 @@ function loadIdentity(env: NodeJS.ProcessEnv, mainnet: boolean): IdentityConfig 
     return { provider };
   }
   const signingKey = required(env, "WORLD_ID_RP_SIGNING_KEY");
-  if (!ethers.isHexString(signingKey.startsWith("0x") ? signingKey : `0x${signingKey}`, 32)) {
-    throw new Error("WORLD_ID_RP_SIGNING_KEY must be a 32-byte hex string");
+  const signingKeyHex = signingKey.startsWith("0x") ? signingKey : `0x${signingKey}`;
+  if (ethers.isHexString(signingKeyHex, 20)) {
+    throw new Error("WORLD_ID_RP_SIGNING_KEY looks like an address; use the RP signer private key (32 bytes) from the World Developer Portal");
   }
+  if (!ethers.isHexString(signingKeyHex, 32)) throw new Error("WORLD_ID_RP_SIGNING_KEY must be a 32-byte hex string");
   const environment = oneOf(env, "WORLD_ID_ENVIRONMENT", ["production", "staging"] as const, "production");
   if (mainnet && environment !== "production") throw new Error("Arbitrum One requires WORLD_ID_ENVIRONMENT=production");
   const appId = required(env, "WORLD_ID_APP_ID");

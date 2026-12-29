@@ -224,6 +224,7 @@ test("config refuses unsafe settings on Arbitrum One", () => {
   assert.throws(() => loadConfig({ ...base, REDIS_URL: "" }), /REDIS_URL/);
   assert.throws(() => loadConfig({ ...base, CORS_ORIGINS: "" }), /CORS_ORIGINS/);
   assert.throws(() => loadConfig({ ...base, WORLD_ID_ENVIRONMENT: "staging" }), /production/);
+  assert.throws(() => loadConfig({ ...base, WORLD_ID_RP_SIGNING_KEY: ethers.Wallet.createRandom().address }), /looks like an address/);
   const local = { ...base, KMS_KEY_ID: "", ATTESTATION_SIGNER_PRIVATE_KEY: ethers.Wallet.createRandom().privateKey };
   assert.throws(() => loadConfig(local), /KMS_KEY_ID/);
   assert.equal(loadConfig({ ...local, ALLOW_LOCAL_SIGNER: "true" }).signer.kind, "local");
