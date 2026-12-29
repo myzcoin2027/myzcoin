@@ -16,14 +16,18 @@ export const MYZCOIN_ARBITRUM_SEPOLIA: Omit<MyzcoinConfig, "backendUrl"> = {
   usdtAddress: "0x185D7C89B7AFE1bC123dbb1D2fE916CE143F4bDC",
 };
 
-/** Build-time selection: VITE_NETWORK=arbitrumOne|arbitrumSepolia, VITE_BACKEND_URL=https://... */
+/**
+ * Build-time selection: VITE_NETWORK=arbitrumOne|arbitrumSepolia, VITE_BACKEND_URL=https://... or "/" when the
+ * backend is served from the same origin (CloudFront routes /auth/* and /health to it).
+ */
 export function resolveConfig(env: Record<string, string | undefined>): MyzcoinConfig {
   const network = env.VITE_NETWORK ?? "arbitrumOne";
   const base =
     network === "arbitrumOne" ? MYZCOIN_ARBITRUM_ONE : network === "arbitrumSepolia" ? MYZCOIN_ARBITRUM_SEPOLIA : null;
   if (!base) throw new Error(`Unknown VITE_NETWORK ${network}`);
   if (!base.protocolAddress || !base.tokenAddress) throw new Error(`${network} contracts are not deployed yet`);
-  const backendUrl = (env.VITE_BACKEND_URL ?? "").replace(/\/$/, "");
-  if (!backendUrl) throw new Error("VITE_BACKEND_URL is required");
+  const raw = (env.VITE_BACKEND_URL ?? "").trim();
+  if (!raw) throw new Error("VITE_BACKEND_URL is required");
+  const backendUrl = raw.replace(/\/$/, "");
   return { ...base, backendUrl };
 }
