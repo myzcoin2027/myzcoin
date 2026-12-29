@@ -2,12 +2,16 @@
   "name": "mincoin-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Mincoin (MIN) wallet activation and minting hooks",
+  "description": "Mincoin (MIN) web app",
   "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview",
     "test": "node --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@worldcoin/idkit": "^4.7.0",
     "ethers": "^6.18.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -16,7 +20,9 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "tsx": "^4.23.16",
-    "typescript": "~5.8.3"
+    "typescript": "~5.8.3",
+    "vite": "^8.4.6"
   }
 }

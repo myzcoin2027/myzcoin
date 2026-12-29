@@ -1,18 +1,29 @@
 import { useState } from "react";
 import type { BrowserProvider } from "ethers";
-import { INITIAL_MINT_CAP, TOKEN_NAME, TOKEN_SYMBOL, type MincoinConfig } from "../config";
+import { INITIAL_MINT_CAP, TOKEN_SYMBOL, type MincoinConfig } from "../config";
 import { useChronoActivation } from "../hooks/useChronoActivation";
 import { useChronoMint } from "../hooks/useChronoMint";
 import { formatMin } from "../lib/format";
-import type { Challenge, VitalSample } from "../lib/backend";
+import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
 export interface MincoinPanelProps {
   provider: BrowserProvider | null;
   account: string | null;
   config: MincoinConfig;
+  verifyIdentity: (challenge: Challenge) => Promise<IdentityEvidence>;
   collectVitalSamples: (challenge: Challenge) => Promise<VitalSample[]>;
-  getSubjectId: () => Promise<string>;
 }
+
+const STEP_LABELS: Record<string, string> = {
+  checking: "Checking…",
+  challenge: "Preparing…",
+  identity: "Verify with World ID…",
+  sampling: "Reading your pulse…",
+  attesting: "Issuing human proof…",
+  approving: "Approve 1 USDT in wallet…",
+  activating: "Confirm activation in wallet…",
+  done: "Activated",
+};
 
 export function MincoinPanel(props: MincoinPanelProps) {
   const activation = useChronoActivation(props);
@@ -24,9 +35,7 @@ export function MincoinPanel(props: MincoinPanelProps) {
 
   return (
     <section>
-      <h2>
-        {TOKEN_NAME} ({TOKEN_SYMBOL}) — 1 minute = 1 {TOKEN_SYMBOL}
-      </h2>
+      <h2>Your {TOKEN_SYMBOL}</h2>
 
       {mint.paused && (
         <p role="status">
@@ -38,10 +47,11 @@ export function MincoinPanel(props: MincoinPanelProps) {
       {!mint.activated ? (
         <div>
           <p>
-            Activate once for {activation.activationFeeLabel} and mint your first {formatMin(INITIAL_MINT_CAP)}.
+            Activate once for {activation.activationFeeLabel} and mint your first {formatMin(INITIAL_MINT_CAP)}. You
+            will verify with World ID (one human, one wallet) and a 20-second camera pulse check.
           </p>
           <button onClick={activation.activate} disabled={!["idle", "error", "done"].includes(activation.step)}>
-            {activation.step === "idle" || activation.step === "error" ? "Verify & Activate" : activation.step}
+            {activation.step === "idle" || activation.step === "error" ? "Verify & Activate" : STEP_LABELS[activation.step]}
           </button>
           {activation.error && <p role="alert">{activation.error}</p>}
         </div>

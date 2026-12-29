@@ -2,14 +2,22 @@ import { useCallback, useEffect, useState } from "react";
 import { BrowserProvider, Contract, getAddress } from "ethers";
 import { ACTIVATION_FEE, type MincoinConfig } from "../config";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
-import { requestAttestation, requestChallenge, type Challenge, type VitalSample } from "../lib/backend";
+import {
+  requestAttestation,
+  requestChallenge,
+  type Challenge,
+  type IdentityEvidence,
+  type VitalSample,
+} from "../lib/backend";
 import { describeError } from "../lib/errors";
+import { notifyChainChanged } from "../lib/events";
 import { formatUsdt } from "../lib/format";
 
 export type ActivationStep =
   | "idle"
   | "checking"
   | "challenge"
+  | "identity"
   | "sampling"
   | "attesting"
   | "approving"
@@ -21,15 +29,15 @@ export interface UseChronoActivationOptions {
   provider: BrowserProvider | null;
   account: string | null;
   config: MincoinConfig;
+  /** Proves a unique human for this challenge (World ID bound to the wallet; dev subject id on test backends). */
+  verifyIdentity: (challenge: Challenge) => Promise<IdentityEvidence>;
   /** Capture vital samples AFTER the challenge is issued (samples must fall inside the challenge window). */
   collectVitalSamples: (challenge: Challenge) => Promise<VitalSample[]>;
-  /** Stable subject identifier from the trusted vital-sensor / identity source. */
-  getSubjectId: () => Promise<string>;
 }
 
-/** /auth/challenge -> /auth/attest -> exact 1 USDT approve -> activateWallet(proof) */
+/** /auth/challenge -> World ID -> vital capture -> /auth/attest -> exact 1 USDT approve -> activateWallet(proof) */
 export function useChronoActivation(opts: UseChronoActivationOptions) {
-  const { provider, account, config, collectVitalSamples, getSubjectId } = opts;
+  const { provider, account, config, collectVitalSamples, verifyIdentity } = opts;
   const [step, setStep] = useState<ActivationStep>("idle");
   const [error, setError] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
@@ -75,6 +83,9 @@ export function useChronoActivation(opts: UseChronoActivationOptions) {
       setStep("challenge");
       const challenge = await requestChallenge(config.backendUrl, wallet, config.chainId, config.protocolAddress);
 
+      setStep("identity");
+      const identity = await verifyIdentity(challenge);
+
       setStep("sampling");
       const samples = await collectVitalSamples(challenge);
 
@@ -82,8 +93,8 @@ export function useChronoActivation(opts: UseChronoActivationOptions) {
       const attestation = await requestAttestation(config.backendUrl, {
         challengeId: challenge.challengeId,
         walletAddress: wallet,
-        subjectId: await getSubjectId(),
         samples,
+        ...identity,
       });
       if (
         attestation.chainId !== config.chainId ||
@@ -107,11 +118,12 @@ export function useChronoActivation(opts: UseChronoActivationOptions) {
       await tx.wait();
       setIsActivated(true);
       setStep("done");
+      notifyChainChanged();
     } catch (err) {
       setError(describeError(err));
       setStep("error");
     }
-  }, [provider, account, config, collectVitalSamples, getSubjectId]);
+  }, [provider, account, config, collectVitalSamples, verifyIdentity]);
 
   return { step, error, txHash, isActivated, activate, refresh, activationFeeLabel: formatUsdt(ACTIVATION_FEE) };
 }

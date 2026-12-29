@@ -55,17 +55,24 @@ the Mincoin attestation service:
 
 1. **Challenge:** The wallet requests a single-use 128-bit challenge bound to the wallet address, the chain ID and
    the protocol contract.
-2. **Vital-signal capture:** The user captures a short vital-signal sample (for example heart rate). The service
-   checks timing and physiological variance to reject synthetic or replayed data.
-3. **Attestation:** The service derives a salted, deterministic `humanId` and signs:
+2. **Unique human (World ID):** The user proves they are a unique human with a World ID 4.0 *proof of human*,
+   with a user-presence check in World App. The proof is bound to the wallet address (the proof signal), and only
+   4.0 proofs are accepted, so one person always yields the same identifier for Mincoin. The service never learns
+   who the person is, only a zero-knowledge nullifier that is unique per person and per app action.
+3. **Vital-signal capture:** The browser reads the user's pulse for 20 seconds from tiny skin-colour changes in the
+   front camera (remote photoplethysmography). Video never leaves the device; only a heart-rate series is sent.
+   The service checks timing and physiological variance to reject synthetic or replayed data. This is a liveness
+   layer on top of World ID, not the source of uniqueness.
+4. **Attestation:** The service derives a salted, deterministic `humanId` from the World ID nullifier and signs:
    `keccak256(abi.encode(user, humanId, nonce, deadline, chainId, protocolContract))` with the EIP-191 prefix.
-4. **On-chain verification:** `SignatureVitalHumanVerifier` accepts the proof only if the signature is from the
+   The signing key is held in a hardware-backed key management service.
+5. **On-chain verification:** `SignatureVitalHumanVerifier` accepts the proof only if the signature is from the
    published attestation signer, the deadline has not passed, the nonce is unused, and the proof was issued for
    this wallet, this chain and this protocol.
-5. **Sybil resistance:** Each `humanId` can activate **one wallet only, ever**.
+6. **Sybil resistance:** Each `humanId` can activate **one wallet only, ever**.
 
-**Privacy.** Raw vital signals are not stored on-chain. Only the salted `humanId` hash is recorded. It cannot be
-reversed to identify a person without the secret salt.
+**Privacy.** Raw vital signals and camera frames are not stored, and nothing about them goes on-chain. Only the
+salted `humanId` hash is recorded. It cannot be linked to a World ID or a person without the secret salt.
 
 ## 5. Activation fee
 
@@ -121,7 +128,9 @@ relative to others. The contract tracks the cumulative paused time on-chain (`pa
 - **Attestation is centralized.** Human verification depends on the attestation service and its signing key.
   A compromised or misbehaving service could admit fake humans. The impact is bounded because each fake identity
   still pays 1 USDT and mints at 1 MIN per minute. The Safe can rotate the signer immediately.
-- **Liveness heuristics are not identity proofs.** Vital-signal checks raise the cost of automation, but they
+- **Uniqueness depends on World ID.** One-human-one-wallet is only as strong as World ID's proof of human. Users
+  without a World ID proof of human cannot activate.
+- **Liveness heuristics are not identity proofs.** The camera pulse check raises the cost of automation, but it
   cannot guarantee that a determined attacker is stopped.
 - **Sequencer time.** On Arbitrum, `block.timestamp` is set by the sequencer within protocol bounds. Small
   deviations shift accrual by seconds. A large deviation could let wallets mint early by up to the deviation.

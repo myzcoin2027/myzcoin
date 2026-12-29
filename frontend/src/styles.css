@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; background: Canvas; color: CanvasText; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { margin: 0; font-size: 2rem; }
+.tagline { font-size: 1.1rem; margin: 4px 0; }
+.muted { opacity: 0.65; }
+.card { border: 1px solid color-mix(in srgb, CanvasText 15%, transparent); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.launch { text-align: center; }
+.countdown { font-size: 1.8rem; font-variant-numeric: tabular-nums; font-weight: 600; margin: 4px 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+input { padding: 8px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, CanvasText 25%, transparent); min-width: 0; flex: 1; }
+button { padding: 8px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, CanvasText 25%, transparent); background: transparent; color: inherit; cursor: pointer; margin: 4px 4px 4px 0; }
+button.primary, section > div > button:first-of-type { background: #2f6feb; color: white; border-color: #2f6feb; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+[role="alert"] { color: #d1242f; }
+.account { font-size: 0.85rem; word-break: break-all; }
+.vitals video { width: 100%; max-height: 320px; border-radius: 8px; transform: scaleX(-1); background: #000; }
+.hidden { display: none; }
+footer { margin-top: 32px; font-size: 0.85rem; }

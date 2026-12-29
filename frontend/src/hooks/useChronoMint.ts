@@ -3,6 +3,7 @@ import { BrowserProvider, Contract, parseUnits } from "ethers";
 import { TOKEN_DECIMALS, TOKEN_SYMBOL, type MincoinConfig } from "../config";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { describeError } from "../lib/errors";
+import { notifyChainChanged, onChainChanged } from "../lib/events";
 import { formatCountdown, formatMin } from "../lib/format";
 import { estimateMaxMintable, secondsUntilNextTick, validateMintAmount, type UserState } from "../lib/mintMath";
 
@@ -74,7 +75,11 @@ export function useChronoMint(opts: UseChronoMintOptions) {
   useEffect(() => {
     refresh().catch((e) => setError(describeError(e)));
     const id = setInterval(() => refresh().catch(() => {}), pollMs);
-    return () => clearInterval(id);
+    const off = onChainChanged(() => void refresh().catch(() => {}));
+    return () => {
+      clearInterval(id);
+      off();
+    };
   }, [refresh, pollMs]);
 
   useEffect(() => {
@@ -121,7 +126,7 @@ export function useChronoMint(opts: UseChronoMintOptions) {
         const tx = await protocol.mintFromTime(amount);
         setTxHash(tx.hash);
         await tx.wait();
-        await refresh();
+        notifyChainChanged();
       } catch (err) {
         setError(describeError(err));
       } finally {

@@ -6,7 +6,24 @@ export interface Challenge {
   nonce: string;
   expiresAt: number;
   issuedAtMs: number;
+  /** What the client needs to start identity verification. */
+  identity: IdentityContext;
 }
+
+export type IdentityContext =
+  | {
+      provider: "worldid";
+      app_id: `app_${string}`;
+      action: string;
+      environment: "production" | "staging";
+      /** The wallet address; the proof must be bound to it. */
+      signal: string;
+      rp_context: { rp_id: string; nonce: string; created_at: number; expires_at: number; signature: string };
+    }
+  | { provider: "dev" };
+
+/** Identity evidence sent to /auth/attest: a World ID result, or a subject id on dev backends. */
+export type IdentityEvidence = { worldId: unknown } | { subjectId: string };
 
 export interface VitalSample {
   t: number;
@@ -39,5 +56,5 @@ export const requestChallenge = (backendUrl: string, walletAddress: string, chai
 
 export const requestAttestation = (
   backendUrl: string,
-  body: { challengeId: string; walletAddress: string; subjectId: string; samples: VitalSample[] },
+  body: { challengeId: string; walletAddress: string; samples: VitalSample[] } & IdentityEvidence,
 ) => post<Attestation>(`${backendUrl}/auth/attest`, body);

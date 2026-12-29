@@ -11,6 +11,8 @@ const KNOWN_REVERTS: Record<string, string> = {
   "Wallet not activated": "Activate your wallet before minting MIN.",
   "Exceeds time-based mint cap": "Amount exceeds the MIN accrued so far.",
   "Exceeds protocol MAX_SUPPLY": "Amount exceeds the remaining MIN supply.",
+  "Exceeds time-based deposit cap": "You can deposit up to 1 MIN per minute since your last deposit.",
+  "Insufficient pool balance": "Amount exceeds your MIN in the pool.",
 };
 
 export function describeError(err: unknown): string {

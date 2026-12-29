@@ -34,13 +34,14 @@ export class InMemoryChallengeStore implements ChallengeStore {
   }
 }
 
-/** Subset of a Redis client (node-redis v4 / ioredis compatible via adapter). */
+/** Minimal Redis surface; see src/redis.ts for the node-redis adapter. */
 export interface RedisLike {
-  set(key: string, value: string, options: { EX: number; NX: true }): Promise<unknown>;
+  /** SET key value EX ttl NX — resolves false when the key already exists. */
+  setNxEx(key: string, value: string, ttlSeconds: number): Promise<boolean>;
   getDel(key: string): Promise<string | null>;
 }
 
-/** Multi-instance store: SET with TTL + atomic GETDEL guarantees single use across replicas. */
+/** Multi-instance store: SET NX with TTL + atomic GETDEL guarantees single use across replicas. */
 export class RedisChallengeStore implements ChallengeStore {
   constructor(
     private readonly redis: RedisLike,
@@ -48,11 +49,8 @@ export class RedisChallengeStore implements ChallengeStore {
   ) {}
 
   async put(challenge: Challenge, ttlSeconds: number): Promise<void> {
-    const ok = await this.redis.set(this.prefix + challenge.challengeId, JSON.stringify(challenge), {
-      EX: ttlSeconds,
-      NX: true,
-    });
-    if (ok === null) throw new Error("Challenge id collision");
+    const ok = await this.redis.setNxEx(this.prefix + challenge.challengeId, JSON.stringify(challenge), ttlSeconds);
+    if (!ok) throw new Error("Challenge id collision");
   }
 
   async consume(challengeId: string): Promise<Challenge | undefined> {

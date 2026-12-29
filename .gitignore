@@ -7,3 +7,8 @@ coverage
 .env.release
 deployments/local-*
 .env.sepolia
+
+backend/.env
+frontend/.env
+frontend/.env.local
+frontend/dist

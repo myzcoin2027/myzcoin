@@ -71,8 +71,34 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 
 ## ขั้น 5 — Backend และ Frontend
 
-- [ ] Backend: ตั้ง `CHAIN_ID=42161` และ `PROTOCOL_CONTRACT=<protocol>` ใช้ `RedisChallengeStore` และ signer ที่เชื่อมกับ KMS
-- [ ] Frontend: ตั้ง `MincoinConfig` ด้วย address จาก `deployments/arbitrumOne-2027-release-deploy.json`
+**5.1 World ID** (https://developer.world.org)
+- [ ] สร้าง app แล้วเปิด World ID 4.0 จด `app_id`, `rp_id` และเก็บ `signing_key` เป็นความลับ
+- [ ] สร้าง action ชื่อ `mincoin-activate` ใน environment production
+
+**5.2 Attestation signer ใน AWS KMS**
+- [ ] สร้าง KMS key แบบ Asymmetric, KeySpec `ECC_SECG_P256K1`, KeyUsage `SIGN_VERIFY`
+- [ ] IAM role ของ backend ให้สิทธิ์แค่ `kms:Sign` และ `kms:GetPublicKey` บน key นี้
+- [ ] `cd backend && KMS_KEY_ID=... AWS_REGION=... npx tsx scripts/kms-address.ts` แล้วจด address ที่ได้
+- [ ] `NEW_ATTESTATION_SIGNER=<address> npx hardhat run scripts/rotate-attestation-signer.ts --network arbitrumOne`
+      แล้วอัปโหลดไฟล์ `deployments/arbitrumOne-safe-tx-rotate-attestation-signer.json` ใน Safe → Transaction Builder
+      ให้ owner 2 คนเซ็นและ execute (มีผลทันที ไม่ผ่าน Timelock)
+- [ ] เปลี่ยน backend ไปใช้ `KMS_KEY_ID` หลังจาก Safe tx execute แล้วเท่านั้น
+
+**5.3 Backend** (`backend/`, Docker image + Redis)
+- [ ] คัดลอก `backend/.env.example` เป็น `backend/.env` ใน secret manager ของ host แล้วกรอก:
+      `HUMAN_ID_SALT` (ค่าเดียวกับ `.env.release`), `KMS_KEY_ID`, `AWS_REGION`, `WORLD_ID_*`, `REDIS_URL`,
+      `CORS_ORIGINS=<โดเมนเว็บ>`, `TRUST_PROXY=1`
+- [ ] Deploy: `docker compose up -d` (หรือ build `backend/Dockerfile` บน host ที่ใช้)
+- [ ] `curl https://<api>/health` ต้องได้ `ok:true`, `chainId:42161`, `identityProvider:"worldid"`,
+      และ `attestationSigner` ตรงกับ on-chain
+- [ ] backend จะไม่ยอมเริ่มบน Arbitrum One ถ้าไม่มี Redis, CORS, World ID production หรือใช้ private key แทน KMS
+      (ยกเว้นตั้ง `ALLOW_LOCAL_SIGNER=true` ชั่วคราว)
+
+**5.4 Frontend** (`frontend/`, static site)
+- [ ] `VITE_NETWORK=arbitrumOne VITE_BACKEND_URL=https://<api> npm run build` แล้วอัปโหลด `frontend/dist/`
+      ขึ้น static hosting (Cloudflare Pages / Vercel / Netlify) ที่มี HTTPS (กล้องใช้ได้เฉพาะ HTTPS)
+- [ ] ทดสอบด้วยกระเป๋าจริง 1 ใบหลัง 00:00: World ID → ตรวจชีพจร → approve 1 USDT → activate → mint 60 MIN
+
 - [ ] ใส่ address จริงในตารางของ white paper (§7)
 - [ ] Freeze code ตั้งแต่ตอนนี้ ห้ามแก้อะไรอีก
 

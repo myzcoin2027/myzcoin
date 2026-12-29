@@ -10,11 +10,27 @@ export const LAUNCH_TIME = 1798736400; // 2027-01-01T00:00:00+07:00
 export interface MincoinConfig {
   chainId: number;
   chainName: string;
+  rpcUrl: string;
+  explorerUrl: string;
+  /** MockUSDT with faucet() on testnets. */
+  testnet: boolean;
   backendUrl: string;
   protocolAddress: string;
   tokenAddress: string;
   usdtAddress: string;
 }
 
-export const ARBITRUM_ONE = { chainId: 42161, chainName: "Arbitrum One" } as const;
-export const ARBITRUM_SEPOLIA = { chainId: 421614, chainName: "Arbitrum Sepolia" } as const;
+export const ARBITRUM_ONE = {
+  chainId: 42161,
+  chainName: "Arbitrum One",
+  rpcUrl: "https://arb1.arbitrum.io/rpc",
+  explorerUrl: "https://arbiscan.io",
+  testnet: false,
+} as const;
+export const ARBITRUM_SEPOLIA = {
+  chainId: 421614,
+  chainName: "Arbitrum Sepolia",
+  rpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
+  explorerUrl: "https://sepolia.arbiscan.io",
+  testnet: true,
+} as const;

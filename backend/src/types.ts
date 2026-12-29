@@ -21,9 +21,11 @@ export interface VitalSample {
 export interface AttestRequest {
   challengeId: string;
   walletAddress: string;
-  /** Stable subject identifier from the trusted vital-sensor / identity source. */
-  subjectId: string;
-  samples: VitalSample[];
+  /** World ID 4.0 IDKit result (IDENTITY_PROVIDER=worldid). */
+  worldId?: unknown;
+  /** Development only (IDENTITY_PROVIDER=dev). */
+  subjectId?: string;
+  samples?: VitalSample[];
 }
 
 export interface AttestationProof {

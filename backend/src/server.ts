@@ -2,10 +2,13 @@ import express, { type NextFunction, type Request, type Response } from "express
 import cors from "cors";
 import { ethers } from "ethers";
 import { loadConfig, type Config } from "./config";
-import { InMemoryChallengeStore, type ChallengeStore } from "./challengeStore";
+import { InMemoryChallengeStore, RedisChallengeStore, type ChallengeStore } from "./challengeStore";
 import { VitalSignalEngine } from "./vitalSignalEngine";
 import { ProofSigner, deriveHumanId } from "./proofSigner";
-import { RateLimiter } from "./rateLimiter";
+import { RateLimiter, RedisRateLimiter, type Limiter } from "./rateLimiter";
+import { DevSubjectVerifier, WorldIdVerifier, type IdentityVerifier } from "./identity";
+import { KmsMessageSigner } from "./kmsSigner";
+import { connectRedis } from "./redis";
 import type { AttestationProof, Challenge, MessageSigner } from "./types";
 
 export interface AppDeps {
@@ -13,7 +16,17 @@ export interface AppDeps {
   signer: MessageSigner;
   store?: ChallengeStore;
   engine?: VitalSignalEngine;
+  identity?: IdentityVerifier;
+  limiters?: { ip: Limiter; wallet: Limiter };
+  /** Extra readiness probe (e.g. Redis ping) reported by /health. */
+  ready?: () => Promise<boolean>;
   now?: () => number;
+}
+
+export function identityFromConfig(config: Config): IdentityVerifier {
+  return config.identity.provider === "worldid"
+    ? new WorldIdVerifier(config.identity.worldId)
+    : new DevSubjectVerifier();
 }
 
 class HttpError extends Error {
@@ -39,32 +52,45 @@ export function createApp(deps: AppDeps) {
   const store = deps.store ?? new InMemoryChallengeStore(now);
   const engine = deps.engine ?? new VitalSignalEngine();
   const proofSigner = new ProofSigner(signer, config.chainId, config.protocolContract);
-  const ipLimiter = new RateLimiter(config.rateLimitPerMinute, 60_000, now);
-  const walletLimiter = new RateLimiter(config.rateLimitPerMinute, 60_000, now);
+  const identity = deps.identity ?? identityFromConfig(config);
+  const ipLimiter = deps.limiters?.ip ?? new RateLimiter(config.rateLimitPerMinute, 60_000, now);
+  const walletLimiter = deps.limiters?.wallet ?? new RateLimiter(config.rateLimitPerMinute, 60_000, now);
 
-  const enforceRateLimit = (req: Request, wallet: string) => {
-    if (!ipLimiter.allow(`${req.path}|ip|${req.ip}`) || !walletLimiter.allow(`${req.path}|wallet|${wallet}`)) {
+  const enforceRateLimit = async (req: Request, wallet: string) => {
+    if (
+      !(await ipLimiter.allow(`${req.path}|ip|${req.ip}`)) ||
+      !(await walletLimiter.allow(`${req.path}|wallet|${wallet}`))
+    ) {
       throw new HttpError(429, "rate_limited");
     }
   };
 
   const app = express();
   app.disable("x-powered-by");
+  if (config.trustProxy > 0) app.set("trust proxy", config.trustProxy);
+  app.use((_req, res, next) => {
+    res.set({ "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" });
+    next();
+  });
   app.use(cors(config.corsOrigins.length ? { origin: config.corsOrigins } : undefined));
-  app.use(express.json({ limit: "64kb" }));
+  // World ID 3.0-era payloads can carry ~390 KB ProveKit proofs; keep headroom even though only 4.0 is accepted.
+  app.use(express.json({ limit: "512kb" }));
 
   app.get("/health", async (_req, res) => {
-    res.json({
-      ok: true,
+    const ready = deps.ready ? await deps.ready().catch(() => false) : true;
+    res.status(ready ? 200 : 503).json({
+      ok: ready,
       chainId: config.chainId,
       protocolContract: config.protocolContract,
       attestationSigner: await proofSigner.address(),
+      identityProvider: identity.kind,
+      vitalCheck: config.vitalCheck,
     });
   });
 
   app.post("/auth/challenge", async (req, res) => {
     const walletAddress = parseWallet(req.body?.walletAddress);
-    enforceRateLimit(req, walletAddress);
+    await enforceRateLimit(req, walletAddress);
 
     const { chainId, protocolContract } = req.body ?? {};
     if (chainId !== undefined && Number(chainId) !== config.chainId) throw new HttpError(400, "chain_id_mismatch");
@@ -88,19 +114,17 @@ export function createApp(deps: AppDeps) {
       issuedAtMs,
     };
     await store.put(challenge, config.challengeTtlSeconds);
-    res.status(201).json(challenge);
+    // `identity` carries what the client needs to start identity verification (World ID RP context bound to the wallet).
+    res.status(201).json({ ...challenge, identity: await identity.requestContext(walletAddress) });
   });
 
   app.post("/auth/attest", async (req, res) => {
     const walletAddress = parseWallet(req.body?.walletAddress);
-    enforceRateLimit(req, walletAddress);
+    await enforceRateLimit(req, walletAddress);
 
-    const { challengeId, subjectId, samples } = req.body ?? {};
+    const { challengeId, samples } = req.body ?? {};
     if (typeof challengeId !== "string" || !ethers.isHexString(challengeId, 16)) {
       throw new HttpError(400, "invalid_challenge_id");
-    }
-    if (typeof subjectId !== "string" || subjectId.length === 0 || subjectId.length > 256) {
-      throw new HttpError(400, "invalid_subject_id");
     }
 
     // Consume first: every attempt burns the challenge, success or failure.
@@ -113,10 +137,15 @@ export function createApp(deps: AppDeps) {
       throw new HttpError(409, "challenge_config_mismatch");
     }
 
-    const vital = engine.check(samples, challenge.issuedAtMs, nowMs);
-    if (!vital.ok) throw new HttpError(422, "vital_check_failed", vital.reason);
+    if (config.vitalCheck === "required") {
+      const vital = engine.check(samples, challenge.issuedAtMs, nowMs);
+      if (!vital.ok) throw new HttpError(422, "vital_check_failed", vital.reason);
+    }
 
-    const humanId = deriveHumanId(config.humanIdSalt, subjectId);
+    const who = await identity.verify(walletAddress, req.body);
+    if (!who.ok) throw new HttpError(who.status ?? 422, "identity_check_failed", who.reason);
+
+    const humanId = deriveHumanId(config.humanIdSalt, who.subjectId);
     const nonce = BigInt(challenge.nonce);
     const deadline = nowSec + config.proofTtlSeconds;
     const proof = await proofSigner.signProof(walletAddress, humanId, nonce, BigInt(deadline));
@@ -150,15 +179,48 @@ export function createApp(deps: AppDeps) {
   return app;
 }
 
-if (require.main === module) {
+export async function main(): Promise<void> {
   const config = loadConfig();
-  const signer = new ethers.Wallet(config.attestationSignerPrivateKey);
-  const app = createApp({ config, signer });
-  app.listen(config.port, () => {
+  const signer: MessageSigner =
+    config.signer.kind === "kms"
+      ? KmsMessageSigner.fromEnv(config.signer.keyId, config.signer.region)
+      : new ethers.Wallet(config.signer.privateKey);
+  const signerAddress = await signer.getAddress(); // fail fast on bad KMS permissions
+
+  const redis = config.redisUrl ? await connectRedis(config.redisUrl) : undefined;
+  const app = createApp({
+    config,
+    signer,
+    store: redis ? new RedisChallengeStore(redis) : undefined,
+    limiters: redis
+      ? { ip: new RedisRateLimiter(redis, config.rateLimitPerMinute), wallet: new RedisRateLimiter(redis, config.rateLimitPerMinute) }
+      : undefined,
+    ready: redis ? () => redis.ping() : undefined,
+  });
+
+  const server = app.listen(config.port, () => {
     console.log(
-      `[mincoin-backend] listening on :${config.port} chainId=${config.chainId} ` +
-        `protocol=${config.protocolContract} signer=${signer.address}`,
+      `[mincoin-backend] listening on :${config.port} chainId=${config.chainId} protocol=${config.protocolContract} ` +
+        `signer=${signerAddress} (${config.signer.kind}) identity=${config.identity.provider} vitalCheck=${config.vitalCheck} ` +
+        `store=${redis ? "redis" : "memory"}`,
     );
-    console.warn("[mincoin-backend] Using InMemoryChallengeStore: single instance only. Use RedisChallengeStore in production.");
+    if (!redis) console.warn("[mincoin-backend] In-memory challenge store: single instance only. Set REDIS_URL in production.");
+    if (config.signer.kind === "local") console.warn("[mincoin-backend] Local private-key signer: move to KMS_KEY_ID for production.");
+  });
+
+  const shutdown = () => {
+    server.close(() => {
+      void redis?.quit().finally(() => process.exit(0));
+      if (!redis) process.exit(0);
+    });
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("[mincoin-backend] fatal:", err instanceof Error ? err.message : err);
+    process.exit(1);
   });
 }
