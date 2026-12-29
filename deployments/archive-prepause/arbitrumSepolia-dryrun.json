@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-28T15:25:03.568Z",
+  "testUser": "0x8Ccd04Ad6B8003123Ae5c5FF9284D7e502c9A42a",
+  "results": [
+    [
+      "fund test user + Safe executor",
+      true,
+      null
+    ],
+    [
+      "MockUSDT faucet + approve exactly 1 USDT",
+      true,
+      null
+    ],
+    [
+      "protocol launched on schedule",
+      true,
+      null
+    ],
+    [
+      "activation + 60 MIN mint (already completed in an earlier run)",
+      true,
+      null
+    ],
+    [
+      "Safe 2/3 pause()",
+      true,
+      null
+    ],
+    [
+      "paused: mint blocked, MIN transfer still works",
+      true,
+      null
+    ],
+    [
+      "Safe 2/3 unpause()",
+      true,
+      null
+    ],
+    [
+      "Safe signer rotation (immediate) and restore",
+      true,
+      null
+    ],
+    [
+      "Timelock schedule via Safe; direct execute by an EOA refused",
+      true,
+      null
+    ],
+    [
+      "Timelock execute via Safe after delay",
+      true,
+      "delay 300s"
+    ]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "mincoin-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mincoin (MIN) wallet activation and minting hooks",
+  "scripts": {
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "ethers": "^6.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "~5.8.3"
+  }
+}

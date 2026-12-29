@@ -1,0 +1,104 @@
+# Mincoin (MIN) Launch Runbook — 1 ม.ค. 2027 00:00 (UTC+7)
+
+กลยุทธ์คือ **deploy ล่วงหน้า แล้วให้ chain เปิดเองตอนเที่ยงคืน** ค่า `launchTime = 1798736400` ฝังอยู่ใน contract และแก้ไม่ได้
+ก่อนถึงเวลานั้น `activateWallet` จะ revert ด้วย `"Not launched"` พอถึง 00:00:00 ระบบก็เปิดใช้งานเอง
+ไม่ต้องมีใครกด deploy ตอนเที่ยงคืน
+
+> ⚠️ protocol อยู่หลัง Timelock 48 ชม. และค่า `launchTime` แก้ไม่ได้ ถ้าพบปัญหาหลัง deploy mainnet
+> ทางเดียวคือ **deploy ใหม่ทั้งชุดก่อนเที่ยงคืน** จึงต้อง deploy mainnet ให้เสร็จภายในเที่ยงวันที่ 31 ธ.ค.
+
+## ภาพรวม timeline
+
+| เวลา (UTC+7) | งาน |
+|---|---|
+| 28–29 ธ.ค. | เตรียม wallet, Safe, KMS (ขั้น 1) |
+| 29–30 ธ.ค. | Dry run บน Arbitrum Sepolia (ขั้น 2) |
+| 30 ธ.ค. | ปรึกษากฎหมาย, ทำ white paper และ frontend ให้เสร็จ (ขั้น 3) |
+| **31 ธ.ค. ก่อน 12:00** | **Deploy Arbitrum One** และรัน release-check (ขั้น 4) |
+| 31 ธ.ค. 12:00–23:00 | Deploy backend และ frontend, freeze code (ขั้น 5) |
+| 31 ธ.ค. 23:30 | Final release-check, เปิด monitoring (ขั้น 6) |
+| **1 ม.ค. 00:00** | **ระบบเปิดเองบน chain**, ประกาศ white paper, เปิดหน้าเว็บ (ขั้น 7) |
+
+## ขั้น 1 — เตรียม wallet และ key
+
+- [ ] **Safe 2-of-3 บน Arbitrum One** (และสร้างอีกชุดบน Arbitrum Sepolia ไว้ทดสอบ) ผ่าน Safe{Wallet}
+      ใช้ hardware wallet 3 เครื่อง เก็บแยกสถานที่ และเก็บ seed บนแผ่นโลหะแยกจากตัวเครื่อง
+- [ ] **Attestation signer** สร้าง key ใน KMS/HSM แล้วจด address ไว้ใส่ `ATTESTATION_SIGNER_ADDRESS`
+      address นี้ต้องไม่ใช่ owner ของ Safe และไม่ใช่ deployer
+- [ ] **Deployer wallet** สร้างใหม่ ใช้กับงานนี้งานเดียว และเติม ETH บน Arbitrum ไว้จ่าย gas
+      หลัง deploy เสร็จ wallet นี้จะไม่ถือสิทธิ์ใดๆ เหลืออยู่
+- [ ] **LP receiver / Treasury receiver** แนะนำให้เป็น Safe ด้วย หรือจะใช้ Safe ตัวเดียวกันก็ได้
+- [ ] **`HUMAN_ID_SALT`** สุ่มยาวอย่างน้อย 32 ตัวอักษร เก็บเป็นความลับ และห้ามเปลี่ยนตลอดอายุ protocol
+
+## ขั้น 2 — Dry run บน Arbitrum Sepolia
+
+```bash
+cp .env.release.example .env.release      # กรอกค่า Sepolia; เว้น USDT_ADDRESS ว่างเพื่อ deploy MockUSDT
+# เพื่อทดสอบ ให้ตั้ง LAUNCH_TIME เป็นเวลาปัจจุบัน + 15 นาที และ TIMELOCK_MIN_DELAY_SECONDS=300
+npx hardhat compile && npx hardhat test
+CONFIRM_DEPLOY=arbitrumSepolia npx hardhat run scripts/deploy.ts --network arbitrumSepolia
+npx hardhat run scripts/release-check.ts --network arbitrumSepolia   # ต้องจบด้วย "All release checks passed"
+```
+
+- [ ] รัน backend ด้วย `CHAIN_ID=421614` และ `PROTOCOL_CONTRACT=<protocol บน Sepolia>`
+- [ ] ทำ user flow ครบ 1 รอบ: `faucet()` → challenge → attest → approve 1 USDT → `activateWallet` → mint 60 MIN
+- [ ] ทดสอบว่าก่อน `LAUNCH_TIME` ระบบ revert ด้วย "Not launched" และพอถึงเวลาก็ activate ได้
+- [ ] ทดสอบ Safe: ลองหมุน attestation signer ผ่าน `verifier.setAttestationSigner` แล้วหมุนกลับ
+- [ ] ทดสอบ pause: ให้ Safe เรียก `protocol.pause()` ยืนยันว่า mint และ activate ไม่ได้ แต่ withdraw และ transfer ยังได้
+      จากนั้นเรียก `protocol.unpause()` และยืนยันว่า `getMaxMintable` ไม่เพิ่มระหว่าง pause (ไม่นับนาทีที่ pause)
+- [ ] ทดสอบ Timelock: ให้ Safe ส่ง `schedule` แล้ว `execute` คำสั่ง `setReceivers` ด้วยค่าเดิม
+
+## ขั้น 3 — ก่อนวัน deploy
+
+- [ ] ปรึกษาทนายเรื่อง พ.ร.ก. สินทรัพย์ดิจิทัล 2561 (ก.ล.ต.) และ PDPA เพราะ vital signal เป็นข้อมูลสุขภาพ
+- [ ] ตรวจทาน white paper ฉบับสุดท้าย (`docs/whitepaper.md`)
+- [ ] ตรวจว่า code, white paper และ metadata ไม่มีข้อมูลระบุตัวตน
+
+## ขั้น 4 — Deploy Arbitrum One (31 ธ.ค. ก่อน 12:00)
+
+```bash
+# .env.release: CHAIN_ID=42161, USDT_ADDRESS=USDT0, LAUNCH_TIME=1798736400, TIMELOCK_MIN_DELAY_SECONDS=172800
+CONFIRM_DEPLOY=arbitrumOne npx hardhat run scripts/deploy.ts --network arbitrumOne
+npx hardhat run scripts/release-check.ts --network arbitrumOne
+for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --network arbitrumOne $c <args>; done
+# Timelock: add --contract contracts/MincoinTimelock.sol:MincoinTimelock --constructor-args <file> (Sourcify is disabled: API v1 removed)
+```
+
+**เงื่อนไขหยุดทันที (Abort):** ถ้า `release-check` ขึ้น ✖ ตัวใดตัวหนึ่ง ให้หยุดและห้ามประกาศเปิดตัว โดยเฉพาะ
+`tokenWiredToProtocol`, `protocolTokenMatch`, `protocolUsdtMatch`, `protocolVerifierMatch` และ
+`humanVerifierIsSignatureVerifier` ถ้ามีเวลาเหลือให้ deploy ใหม่ทั้งชุด
+เก็บไฟล์ `deployments/arbitrumOne-2027-release.json` ไว้เป็นหลักฐาน
+
+## ขั้น 5 — Backend และ Frontend
+
+- [ ] Backend: ตั้ง `CHAIN_ID=42161` และ `PROTOCOL_CONTRACT=<protocol>` ใช้ `RedisChallengeStore` และ signer ที่เชื่อมกับ KMS
+- [ ] Frontend: ตั้ง `MincoinConfig` ด้วย address จาก `deployments/arbitrumOne-2027-release-deploy.json`
+- [ ] ใส่ address จริงในตารางของ white paper (§7)
+- [ ] Freeze code ตั้งแต่ตอนนี้ ห้ามแก้อะไรอีก
+
+## ขั้น 6 — 31 ธ.ค. 23:30
+
+```bash
+npx hardhat run scripts/release-check.ts --network arbitrumOne   # ตรวจซ้ำ รวม sequencerClockDrift
+curl -s https://<backend>/health
+```
+
+- [ ] เปิด monitoring: event `WalletActivated` และ `TimeMinted`, อัตรา error ของ `/auth/attest`, ส่วนต่างเวลา sequencer
+- [ ] เตรียมผู้ถือ key ของ Safe อย่างน้อย 2 คนให้พร้อมตอบสนอง
+
+## ขั้น 7 — 1 ม.ค. 00:00
+
+- [ ] ยืนยันว่า `isLaunched() == true`
+- [ ] ประกาศ white paper และเปิดหน้าเว็บ
+- [ ] activate wallet ของ treasury เอง แล้ว mint 60 MIN เพื่อใช้วางสภาพคล่องคู่ MIN/USDT ครั้งแรก
+      USDT มาจาก LP receiver (70% ของค่า activation) ตรวจ slippage ก่อนประกาศลิงก์ pool
+
+## เหตุฉุกเฉิน
+
+| เหตุการณ์ | สิ่งที่ต้องทำ | ใช้เวลา |
+|---|---|---|
+| พบ bug หรือมีพฤติกรรมผิดปกติ | Safe (2/3) เรียก `protocol.pause()` เพื่อหยุด activate, mint และ deposit ส่วน withdraw และ transfer ยังทำงานตามปกติ นาทีระหว่าง pause จะไม่ถูกนับเป็นสิทธิ์ mint หรือ deposit | ทันที |
+| attestation signer key รั่ว | Safe (2/3) เรียก `verifier.setAttestationSigner(<key ใหม่>)` | ทันที |
+| backend มีปัญหา | ปิด `/auth/attest` ชั่วคราว ระบบจะ activate wallet ใหม่ไม่ได้ แต่ mint, transfer และ withdraw ยังทำงานตามปกติ | ทันที |
+| ต้องเปลี่ยน verifier หรือ receiver | Safe ส่ง `schedule` ผ่าน Timelock แล้วรอ 48 ชม. จึง `execute` | 48 ชม. |
+| พบ bug ที่ต้องแก้ code | สั่ง `pause()` ก่อน แล้ว deploy ชุดใหม่และย้ายผู้ใช้ (contract upgrade ไม่ได้) | หลายวัน |
