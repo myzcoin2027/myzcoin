@@ -120,7 +120,7 @@ relative to others. The contract tracks the cumulative paused time on-chain (`pa
 | SignatureVitalHumanVerifier | [`0xDb701AF399b3DF241a531Fcdfbf345CbB6002dCF`](https://arbiscan.io/address/0xDb701AF399b3DF241a531Fcdfbf345CbB6002dCF) |
 | MincoinTimelock | [`0x9966F8a862c8E5169cdc27ff2b2e224A5D025583`](https://arbiscan.io/address/0x9966F8a862c8E5169cdc27ff2b2e224A5D025583) |
 | Governance Safe (2-of-3) | [`0xf814ae654B2D755404883bFFC100ff727f5dA615`](https://arbiscan.io/address/0xf814ae654B2D755404883bFFC100ff727f5dA615) |
-| Attestation signer | [`0x91b4128A5685BAa8b4211b895D108555132bd6c2`](https://arbiscan.io/address/0x91b4128A5685BAa8b4211b895D108555132bd6c2) |
+| Attestation signer (AWS KMS) | [`0xD67327932587eC5261627EaC1fc962f6cb2D22b5`](https://arbiscan.io/address/0xD67327932587eC5261627EaC1fc962f6cb2D22b5) |
 | USDT0 | [`0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9`](https://arbiscan.io/address/0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9) |
 
 ## 8. Known limitations

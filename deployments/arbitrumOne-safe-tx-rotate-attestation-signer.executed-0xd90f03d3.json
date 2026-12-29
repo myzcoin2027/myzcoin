@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "chainId": "42161",
+  "createdAt": 1798521020295,
+  "meta": {
+    "name": "Mincoin: rotate attestation signer",
+    "description": "SignatureVitalHumanVerifier.setAttestationSigner 0x91b4128A5685BAa8b4211b895D108555132bd6c2 -> 0xD67327932587eC5261627EaC1fc962f6cb2D22b5",
+    "createdFromSafeAddress": "0xf814ae654B2D755404883bFFC100ff727f5dA615"
+  },
+  "transactions": [
+    {
+      "to": "0xDb701AF399b3DF241a531Fcdfbf345CbB6002dCF",
+      "value": "0",
+      "data": "0xf7e28652000000000000000000000000d67327932587ec5261627eac1fc962f6cb2d22b5",
+      "contractMethod": {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "newSigner",
+            "type": "address"
+          }
+        ],
+        "name": "setAttestationSigner",
+        "payable": false
+      },
+      "contractInputsValues": {
+        "newSigner": "0xD67327932587eC5261627EaC1fc962f6cb2D22b5"
+      }
+    }
+  ]
+}

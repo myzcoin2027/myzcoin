@@ -28,7 +28,7 @@
 - [ ] **Deployer wallet** สร้างใหม่ ใช้กับงานนี้งานเดียว และเติม ETH บน Arbitrum ไว้จ่าย gas
       หลัง deploy เสร็จ wallet นี้จะไม่ถือสิทธิ์ใดๆ เหลืออยู่
 - [ ] **LP receiver / Treasury receiver** แนะนำให้เป็น Safe ด้วย หรือจะใช้ Safe ตัวเดียวกันก็ได้
-- [ ] **`HUMAN_ID_SALT`** สุ่มยาวอย่างน้อย 32 ตัวอักษร เก็บเป็นความลับ และห้ามเปลี่ยนตลอดอายุ protocol
+- [x] **`HUMAN_ID_SALT`** สุ่มยาวอย่างน้อย 32 ตัวอักษร เก็บเป็นความลับ และห้ามเปลี่ยนตลอดอายุ protocol
 
 ## ขั้น 2 — Dry run บน Arbitrum Sepolia
 
@@ -50,7 +50,7 @@ npx hardhat run scripts/release-check.ts --network arbitrumSepolia   # ต้อ
 
 ## ขั้น 3 — ก่อนวัน deploy
 
-- [ ] ปรึกษาทนายเรื่อง พ.ร.ก. สินทรัพย์ดิจิทัล 2561 (ก.ล.ต.) และ PDPA เพราะ vital signal เป็นข้อมูลสุขภาพ
+- [x] ปรึกษาทนายเรื่อง พ.ร.ก. สินทรัพย์ดิจิทัล 2561 (ก.ล.ต.) และ PDPA เพราะ vital signal เป็นข้อมูลสุขภาพ
 - [ ] ตรวจทาน white paper ฉบับสุดท้าย (`docs/whitepaper.md`)
 - [ ] ตรวจว่า code, white paper และ metadata ไม่มีข้อมูลระบุตัวตน
 
@@ -72,8 +72,8 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 ## ขั้น 5 — Backend และ Frontend
 
 **5.1 World ID** (https://developer.world.org)
-- [ ] สร้าง app แล้วเปิด World ID 4.0 จด `app_id`, `rp_id` และเก็บ `signing_key` เป็นความลับ
-- [ ] สร้าง action ชื่อ `mincoin-activate` ใน environment production
+- [x] สร้าง app แล้วเปิด World ID 4.0 จด `app_id`, `rp_id` และเก็บ `signing_key` เป็นความลับ
+- [x] สร้าง action ชื่อ `mincoin-activate` ใน environment production
 
 **5.2 Attestation signer ใน AWS KMS**
 - [ ] สร้าง KMS key แบบ Asymmetric, KeySpec `ECC_SECG_P256K1`, KeyUsage `SIGN_VERIFY`
