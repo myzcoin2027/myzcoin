@@ -1,8 +1,8 @@
 {
-  "name": "mincoin-backend",
+  "name": "myzcoin-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Mincoin (MIN) vital-human attestation service",
+  "description": "Myzcoin (MYZ) vital-human attestation service",
   "main": "src/server.ts",
   "scripts": {
     "dev": "tsx watch src/server.ts",

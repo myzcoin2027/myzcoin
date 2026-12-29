@@ -1,6 +1,6 @@
 /**
  * TESTNET ONLY. End-to-end dry run on Arbitrum Sepolia against a running backend:
- * pre-launch revert -> launch -> challenge/attest -> approve 1 USDT -> activate -> mint 60 MIN
+ * pre-launch revert -> launch -> challenge/attest -> approve 1 USDT -> activate -> mint 60 MYZ
  * -> Safe pause/unpause -> Safe signer rotation -> Safe+Timelock admin change -> final state.
  */
 import hre from "hardhat";
@@ -9,7 +9,7 @@ import { ethers } from "ethers";
 import { execSafeTx } from "./safe";
 import type { Deployment } from "../lib/release";
 
-const MIN = 10n ** 18n;
+const MYZ = 10n ** 18n;
 const USDT = 1_000_000n;
 const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:8788";
 const results: Array<[string, boolean, string?]> = [];
@@ -71,11 +71,11 @@ async function main() {
   const owners = [1, 2, 3].map((i) => new ethers.Wallet(env[`TEST_SAFE_OWNER_${i}_PRIVATE_KEY`]!, provider));
   const user = new ethers.Wallet(env.TEST_USER_PRIVATE_KEY!, provider);
 
-  const protocol = await hre.ethers.getContractAt("ChronoMinuteProtocol", dep.contracts.protocol);
-  const token = await hre.ethers.getContractAt("ChronoMinuteToken", dep.contracts.token);
+  const protocol = await hre.ethers.getContractAt("MyzcoinProtocol", dep.contracts.protocol);
+  const token = await hre.ethers.getContractAt("MyzcoinToken", dep.contracts.token);
   const usdt = await hre.ethers.getContractAt("MockUSDT", dep.contracts.usdt);
   const verifier = await hre.ethers.getContractAt("SignatureVitalHumanVerifier", dep.contracts.verifier);
-  const timelock = await hre.ethers.getContractAt("MincoinTimelock", dep.contracts.timelock);
+  const timelock = await hre.ethers.getContractAt("MyzcoinTimelock", dep.contracts.timelock);
   const iface = protocol.interface;
 
   // Gas for the test user and the Safe executor (owner 1).
@@ -107,7 +107,7 @@ async function main() {
   record("protocol launched on schedule", await protocol.isLaunched());
 
   if ((await protocol.users(user.address)).activated) {
-    record("activation + 60 MIN mint (already completed in an earlier run)", (await token.balanceOf(user.address)) >= 59n * MIN);
+    record("activation + 60 MYZ mint (already completed in an earlier run)", (await token.balanceOf(user.address)) >= 59n * MYZ);
   } else {
     const lpBefore = await usdt.balanceOf(await protocol.lpReceiver());
     const trBefore = await usdt.balanceOf(await protocol.treasuryReceiver());
@@ -121,9 +121,9 @@ async function main() {
     await expectRevert(u(protocol).activateWallet.staticCall(proof.proof), iface, "Already activated");
     record("proof replay rejected", true);
 
-    const mintRcpt = await (await u(protocol).mintFromTime(60n * MIN)).wait();
-    record("mint 60 MIN", (await token.balanceOf(user.address)) === 60n * MIN, `tx ${mintRcpt!.hash}`);
-    await expectRevert(u(protocol).mintFromTime.staticCall(MIN), iface, "Exceeds time-based mint cap");
+    const mintRcpt = await (await u(protocol).mintFromTime(60n * MYZ)).wait();
+    record("mint 60 MYZ", (await token.balanceOf(user.address)) === 60n * MYZ, `tx ${mintRcpt!.hash}`);
+    await expectRevert(u(protocol).mintFromTime.staticCall(MYZ), iface, "Exceeds time-based mint cap");
     record("no extra mint before next minute", true);
   }
 
@@ -132,24 +132,24 @@ async function main() {
     await execSafeTx(dep.safe, dep.contracts.protocol, iface.encodeFunctionData("pause"), [owners[0], owners[1]], executor);
   }
   record("Safe 2/3 pause()", await protocol.paused());
-  await expectRevert(u(protocol).mintFromTime.staticCall(MIN), iface, "EnforcedPause");
+  await expectRevert(u(protocol).mintFromTime.staticCall(MYZ), iface, "EnforcedPause");
   const before = await token.balanceOf(owners[2].address);
-  await (await u(token).transfer(owners[2].address, MIN)).wait();
-  record("paused: mint blocked, MIN transfer still works", (await token.balanceOf(owners[2].address)) === before + MIN);
+  await (await u(token).transfer(owners[2].address, MYZ)).wait();
+  record("paused: mint blocked, MYZ transfer still works", (await token.balanceOf(owners[2].address)) === before + MYZ);
   const frozenMintable = await protocol.getMaxMintable(user.address);
   const pausedBefore = await protocol.totalPausedDuration();
   await sleep(70_000);
   record("paused: accrual frozen (>60s paused)", (await protocol.getMaxMintable(user.address)) === frozenMintable,
-    `${ethers.formatEther(frozenMintable)} MIN`);
+    `${ethers.formatEther(frozenMintable)} MYZ`);
   await execSafeTx(dep.safe, dep.contracts.protocol, iface.encodeFunctionData("unpause"), [owners[1], owners[2]], executor);
   record("Safe 2/3 unpause()", !(await protocol.paused()));
   const pausedAfter = await protocol.totalPausedDuration();
   const ui = await protocol.users(user.address);
   const now = BigInt((await provider.getBlock("latest"))!.timestamp);
-  const expected = ((now - ui.lastMintTimestamp - (pausedAfter - ui.pausedSnapshotAtMint)) / 60n) * MIN;
+  const expected = ((now - ui.lastMintTimestamp - (pausedAfter - ui.pausedSnapshotAtMint)) / 60n) * MYZ;
   record("unpause: paused seconds excluded from accrual",
     pausedAfter - pausedBefore >= 70n && (await protocol.pausedAt()) === 0n && (await protocol.getMaxMintable(user.address)) === expected,
-    `paused +${pausedAfter - pausedBefore}s, mintable ${ethers.formatEther(expected)} MIN`);
+    `paused +${pausedAfter - pausedBefore}s, mintable ${ethers.formatEther(expected)} MYZ`);
 
   const vIface = verifier.interface;
   const tempSigner = ethers.Wallet.createRandom().address;

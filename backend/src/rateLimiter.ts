@@ -38,7 +38,7 @@ export class RedisRateLimiter implements Limiter {
     private readonly redis: RedisCounter,
     private readonly limit: number,
     private readonly windowSeconds = 60,
-    private readonly prefix = "mincoin:rl:",
+    private readonly prefix = "myzcoin:rl:",
   ) {}
 
   async allow(key: string): Promise<boolean> {

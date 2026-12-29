@@ -16,7 +16,7 @@ const wallet = ethers.Wallet.createRandom().address;
 const worldCfg: WorldIdConfig = {
   appId: "app_test",
   rpId: "rp_test",
-  action: "mincoin-activate",
+  action: "myzcoin-activate",
   signingKey: ethers.Wallet.createRandom().privateKey,
   environment: "production",
   verifyBaseUrl: "https://verify.example",
@@ -27,7 +27,7 @@ function idkitResult(overrides: Record<string, unknown> = {}, response: Record<s
   return {
     protocol_version: "4.0",
     nonce: "0xabc",
-    action: "mincoin-activate",
+    action: "myzcoin-activate",
     environment: "production",
     responses: [
       {
@@ -51,14 +51,14 @@ function fakeFetch(reply: { status: number; body: unknown }, calls: Array<{ url:
   };
 }
 
-const OK = { status: 200, body: { success: true, action: "mincoin-activate", environment: "production", nullifier: NULLIFIER } };
+const OK = { status: 200, body: { success: true, action: "myzcoin-activate", environment: "production", nullifier: NULLIFIER } };
 
 test("World ID: accepts a wallet-bound 4.0 proof_of_human and forwards it unchanged", async () => {
   const calls: Array<{ url: string; body: string }> = [];
   const v = new WorldIdVerifier(worldCfg, fakeFetch(OK, calls));
   const result = idkitResult();
   const r = await v.verify(wallet, { worldId: result });
-  assert.deepEqual(r, { ok: true, subjectId: `worldid:mincoin-activate:${BigInt(NULLIFIER)}` });
+  assert.deepEqual(r, { ok: true, subjectId: `worldid:myzcoin-activate:${BigInt(NULLIFIER)}` });
   assert.equal(calls[0].url, "https://verify.example/api/v4/verify/rp_test");
   assert.deepEqual(JSON.parse(calls[0].body), result);
 });
@@ -132,7 +132,7 @@ test("World ID: challenge carries an RP context bound to the wallet; attest deri
       samples: humanSamples(issuedAt + 1_000),
     });
     assert.equal(ok.status, 200);
-    assert.equal(ok.body.humanId, deriveHumanId(config.humanIdSalt, `worldid:mincoin-activate:${BigInt(NULLIFIER)}`));
+    assert.equal(ok.body.humanId, deriveHumanId(config.humanIdSalt, `worldid:myzcoin-activate:${BigInt(NULLIFIER)}`));
 
     const ch2 = await post("/auth/challenge", { walletAddress: wallet });
     clock += 20_000;
@@ -210,9 +210,9 @@ test("config refuses unsafe settings on Arbitrum One", () => {
     CHAIN_ID: "42161",
     PROTOCOL_CONTRACT: "0x6FcE94dB100E72d3BC2C6837447780009B298b62",
     HUMAN_ID_SALT: "x".repeat(64),
-    KMS_KEY_ID: "alias/mincoin",
+    KMS_KEY_ID: "alias/myzcoin",
     REDIS_URL: "redis://localhost:6379",
-    CORS_ORIGINS: "https://mincoin.example",
+    CORS_ORIGINS: "https://myzcoin.example",
     WORLD_ID_APP_ID: "app_1",
     WORLD_ID_RP_ID: "rp_1",
     WORLD_ID_RP_SIGNING_KEY: "11".repeat(32),

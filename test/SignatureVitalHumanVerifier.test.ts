@@ -158,16 +158,16 @@ describe("SignatureVitalHumanVerifier", () => {
     );
   });
 
-  it("activates a wallet end-to-end through ChronoMinuteProtocol", async () => {
+  it("activates a wallet end-to-end through MyzcoinProtocol", async () => {
     const [owner, attestor, lp, treasury, alice] = await ethers.getSigners();
     const usdt = await ethers.deployContract("MockUSDT");
-    const token = await ethers.deployContract("ChronoMinuteToken", [owner.address]);
+    const token = await ethers.deployContract("MyzcoinToken", [owner.address]);
     const verifier = await ethers.deployContract("SignatureVitalHumanVerifier", [
       owner.address,
       attestor.address,
       ethers.ZeroAddress,
     ]);
-    const protocol = await ethers.deployContract("ChronoMinuteProtocol", [
+    const protocol = await ethers.deployContract("MyzcoinProtocol", [
       owner.address,
       await usdt.getAddress(),
       await token.getAddress(),

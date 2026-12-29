@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrowserProvider, Contract, parseUnits } from "ethers";
-import { TOKEN_DECIMALS, TOKEN_SYMBOL, type MincoinConfig } from "../config";
+import { TOKEN_DECIMALS, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { describeError } from "../lib/errors";
 import { notifyChainChanged, onChainChanged } from "../lib/events";
@@ -13,10 +13,10 @@ export interface PartialMintPrompt {
   warning: string;
 }
 
-export interface UseChronoMintOptions {
+export interface UseMyzcoinMintOptions {
   provider: BrowserProvider | null;
   account: string | null;
-  config: MincoinConfig;
+  config: MyzcoinConfig;
   pollMs?: number;
   /** Must resolve true to proceed with a partial mint (unminted minutes are forfeited). */
   confirmPartialMint: (prompt: PartialMintPrompt) => boolean | Promise<boolean>;
@@ -34,7 +34,7 @@ interface ChainSnapshot {
   clockOffsetSec: number;
 }
 
-export function useChronoMint(opts: UseChronoMintOptions) {
+export function useMyzcoinMint(opts: UseMyzcoinMintOptions) {
   const { provider, account, config, pollMs = 15_000, confirmPartialMint } = opts;
   const [snapshot, setSnapshot] = useState<ChainSnapshot | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());

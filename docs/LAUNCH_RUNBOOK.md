@@ -1,4 +1,4 @@
-# Mincoin (MIN) Launch Runbook — 1 ม.ค. 2027 00:00 (UTC+7)
+# Myzcoin (MYZ) Launch Runbook — 1 ม.ค. 2027 00:00 (UTC+7)
 
 กลยุทธ์คือ **deploy ล่วงหน้า แล้วให้ chain เปิดเองตอนเที่ยงคืน** ค่า `launchTime = 1798736400` ฝังอยู่ใน contract และแก้ไม่ได้
 ก่อนถึงเวลานั้น `activateWallet` จะ revert ด้วย `"Not launched"` พอถึง 00:00:00 ระบบก็เปิดใช้งานเอง
@@ -6,6 +6,19 @@
 
 > ⚠️ protocol อยู่หลัง Timelock 48 ชม. และค่า `launchTime` แก้ไม่ได้ ถ้าพบปัญหาหลัง deploy mainnet
 > ทางเดียวคือ **deploy ใหม่ทั้งชุดก่อนเที่ยงคืน** จึงต้อง deploy mainnet ให้เสร็จภายในเที่ยงวันที่ 31 ธ.ค.
+
+## เปลี่ยนชื่อเป็น Myzcoin (MYZ) — deploy ชุดใหม่แทนชุดเดิม
+
+ชุดที่ deploy เมื่อ 29 ธ.ค. ใช้ชื่อเดิม (token `0xd594…`, protocol `0x6FcE…`) ซึ่งชนกับเหรียญอื่น และชื่อ token แก้ไม่ได้
+ใช้ Safe และ KMS signer ชุดเดิมได้เลย
+
+- [x] เปลี่ยนชื่อในโค้ด, เทส, release-check, frontend, backend และเอกสาร
+- [x] Dry run บน Sepolia ชุดใหม่ผ่าน 18/18 ขั้น (protocol `0x8ddfe0BA…`, token `0x752F37DB…`; ชื่อ contract MyzcoinToken/MyzcoinProtocol)
+- [x] ย้ายบันทึก mainnet ชุดเดิมไป `deployments/archive-mincoin-mainnet/`
+- [x] `CONFIRM_DEPLOY=arbitrumOne npx hardhat run scripts/deploy.ts --network arbitrumOne` แล้วรัน release-check และ verify บน Arbiscan — 38/38 ผ่าน, verified 4 contracts (token `0x0748B7c3…`, protocol `0x06950e69…`, verifier `0x1320a337…`, timelock `0x8375cc19…`)
+- [x] ใส่ address ใหม่ใน `frontend/src/deployments.ts`, white paper §7 และ `PROTOCOL_CONTRACT` ใน `backend/.env`
+- [ ] Safe ทำ batch `deployments/arbitrumOne-safe-tx-pause-legacy.json` เพื่อ pause protocol ชุดเดิม
+- [x] World ID Developer Portal: เปลี่ยนชื่อ app เป็น Myzcoin และสร้าง action `myzcoin-activate`
 
 ## ภาพรวม timeline
 
@@ -41,7 +54,7 @@ npx hardhat run scripts/release-check.ts --network arbitrumSepolia   # ต้อ
 ```
 
 - [ ] รัน backend ด้วย `CHAIN_ID=421614` และ `PROTOCOL_CONTRACT=<protocol บน Sepolia>`
-- [ ] ทำ user flow ครบ 1 รอบ: `faucet()` → challenge → attest → approve 1 USDT → `activateWallet` → mint 60 MIN
+- [ ] ทำ user flow ครบ 1 รอบ: `faucet()` → challenge → attest → approve 1 USDT → `activateWallet` → mint 60 MYZ
 - [ ] ทดสอบว่าก่อน `LAUNCH_TIME` ระบบ revert ด้วย "Not launched" และพอถึงเวลาก็ activate ได้
 - [ ] ทดสอบ Safe: ลองหมุน attestation signer ผ่าน `verifier.setAttestationSigner` แล้วหมุนกลับ
 - [ ] ทดสอบ pause: ให้ Safe เรียก `protocol.pause()` ยืนยันว่า mint และ activate ไม่ได้ แต่ withdraw และ transfer ยังได้
@@ -61,7 +74,7 @@ npx hardhat run scripts/release-check.ts --network arbitrumSepolia   # ต้อ
 CONFIRM_DEPLOY=arbitrumOne npx hardhat run scripts/deploy.ts --network arbitrumOne
 npx hardhat run scripts/release-check.ts --network arbitrumOne
 for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --network arbitrumOne $c <args>; done
-# Timelock: add --contract contracts/MincoinTimelock.sol:MincoinTimelock --constructor-args <file> (Sourcify is disabled: API v1 removed)
+# Timelock: add --contract contracts/MyzcoinTimelock.sol:MyzcoinTimelock --constructor-args <file> (Sourcify is disabled: API v1 removed)
 ```
 
 **เงื่อนไขหยุดทันที (Abort):** ถ้า `release-check` ขึ้น ✖ ตัวใดตัวหนึ่ง ให้หยุดและห้ามประกาศเปิดตัว โดยเฉพาะ
@@ -73,11 +86,11 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 
 **5.1 World ID** (https://developer.world.org)
 - [x] สร้าง app แล้วเปิด World ID 4.0 จด `app_id`, `rp_id` และเก็บ `signing_key` เป็นความลับ
-- [x] สร้าง action ชื่อ `mincoin-activate` ใน environment production
+- [ ] สร้าง action ชื่อ `myzcoin-activate` ใน environment production
 
 **5.2 Attestation signer ใน AWS KMS**
 - [ ] สร้าง KMS key แบบ Asymmetric, KeySpec `ECC_SECG_P256K1`, KeyUsage `SIGN_VERIFY`
-- [ ] IAM role ของ backend ให้สิทธิ์แค่ `kms:Sign` และ `kms:GetPublicKey` บน key นี้
+- [ ] IAM role ของ backend (`myzcoin-attestation-backend`) ให้สิทธิ์แค่ `kms:Sign` และ `kms:GetPublicKey` บน key นี้
 - [ ] `cd backend && KMS_KEY_ID=... AWS_REGION=... npx tsx scripts/kms-address.ts` แล้วจด address ที่ได้
 - [ ] `NEW_ATTESTATION_SIGNER=<address> npx hardhat run scripts/rotate-attestation-signer.ts --network arbitrumOne`
       แล้วอัปโหลดไฟล์ `deployments/arbitrumOne-safe-tx-rotate-attestation-signer.json` ใน Safe → Transaction Builder
@@ -97,7 +110,7 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 **5.4 Frontend** (`frontend/`, static site)
 - [ ] `VITE_NETWORK=arbitrumOne VITE_BACKEND_URL=https://<api> npm run build` แล้วอัปโหลด `frontend/dist/`
       ขึ้น static hosting (Cloudflare Pages / Vercel / Netlify) ที่มี HTTPS (กล้องใช้ได้เฉพาะ HTTPS)
-- [ ] ทดสอบด้วยกระเป๋าจริง 1 ใบหลัง 00:00: World ID → ตรวจชีพจร → approve 1 USDT → activate → mint 60 MIN
+- [ ] ทดสอบด้วยกระเป๋าจริง 1 ใบหลัง 00:00: World ID → ตรวจชีพจร → approve 1 USDT → activate → mint 60 MYZ
 
 - [ ] ใส่ address จริงในตารางของ white paper (§7)
 - [ ] Freeze code ตั้งแต่ตอนนี้ ห้ามแก้อะไรอีก
@@ -116,7 +129,7 @@ curl -s https://<backend>/health
 
 - [ ] ยืนยันว่า `isLaunched() == true`
 - [ ] ประกาศ white paper และเปิดหน้าเว็บ
-- [ ] activate wallet ของ treasury เอง แล้ว mint 60 MIN เพื่อใช้วางสภาพคล่องคู่ MIN/USDT ครั้งแรก
+- [ ] activate wallet ของ treasury เอง แล้ว mint 60 MYZ เพื่อใช้วางสภาพคล่องคู่ MYZ/USDT ครั้งแรก
       USDT มาจาก LP receiver (70% ของค่า activation) ตรวจ slippage ก่อนประกาศลิงก์ pool
 
 ## เหตุฉุกเฉิน

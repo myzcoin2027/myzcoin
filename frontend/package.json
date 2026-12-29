@@ -1,8 +1,8 @@
 {
-  "name": "mincoin-frontend",
+  "name": "myzcoin-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Mincoin (MIN) web app",
+  "description": "Myzcoin (MYZ) web app",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build",

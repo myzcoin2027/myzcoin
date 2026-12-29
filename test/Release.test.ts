@@ -39,7 +39,7 @@ describe("Release deploy + release-check", () => {
     await impersonateAccount(dep.contracts.timelock);
     await setBalance(dep.contracts.timelock, ethers.parseEther("1"));
     const timelockSigner = await ethers.getSigner(dep.contracts.timelock);
-    const protocol = await ethers.getContractAt("ChronoMinuteProtocol", dep.contracts.protocol);
+    const protocol = await ethers.getContractAt("MyzcoinProtocol", dep.contracts.protocol);
     await protocol.connect(timelockSigner).setHumanVerifier(await mock.getAddress());
 
     const result = await runReleaseCheck(hre, dep, cfg);
@@ -48,7 +48,7 @@ describe("Release deploy + release-check", () => {
   });
 
   it("refuses to deploy mocks or the test harness to live networks", () => {
-    for (const name of ["MockVitalHumanVerifier", "ChronoMinuteTokenHarness"]) {
+    for (const name of ["MockVitalHumanVerifier", "MyzcoinTokenHarness"]) {
       expect(() => assertDeployable(name, { isLive: true, isMainnet: false })).to.throw(/never be deployed/);
     }
     expect(() => assertDeployable("MockUSDT", { isLive: true, isMainnet: true })).to.throw(/mainnet/);

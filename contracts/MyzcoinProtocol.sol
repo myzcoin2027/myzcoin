@@ -6,13 +6,13 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
-import {ChronoMinuteToken} from "./ChronoMinuteToken.sol";
+import {MyzcoinToken} from "./MyzcoinToken.sol";
 import {IVitalHumanVerifier} from "./interfaces/IVitalHumanVerifier.sol";
 
-/// @title Mincoin (MIN) protocol — 1M = 1C
-/// @dev Emergency pause halts activation, minting and deposits only. Withdrawals and MIN transfers always work.
+/// @title Myzcoin (MYZ) protocol — 1M = 1C
+/// @dev Emergency pause halts activation, minting and deposits only. Withdrawals and MYZ transfers always work.
 ///      Paused time does not count toward mint or deposit accrual.
-contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
+contract MyzcoinProtocol is Ownable, ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;
 
     uint256 public constant ACTIVATION_FEE = 1_000_000; // 1 USDT (6 decimals)
@@ -20,8 +20,8 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
     uint256 public constant LP_SHARE_BPS = 7_000;
     uint256 public constant TREASURY_SHARE_BPS = 3_000;
     uint256 public constant MINUTE = 60;
-    uint256 public constant MINT_PER_MINUTE = 1e18; // 1 MIN
-    uint256 public constant INITIAL_MINT_CAP = 60 * MINT_PER_MINUTE; // 60 MIN
+    uint256 public constant MINT_PER_MINUTE = 1e18; // 1 MYZ
+    uint256 public constant INITIAL_MINT_CAP = 60 * MINT_PER_MINUTE; // 60 MYZ
 
     struct UserInfo {
         bool activated;
@@ -39,7 +39,7 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
     /// @notice Unix time when wallet activation opens (2027-01-01T00:00:00+07:00 = 1798736400 for release).
     uint256 public immutable launchTime;
     IERC20 public immutable usdt;
-    ChronoMinuteToken public immutable chronoCoin;
+    MyzcoinToken public immutable myzcoinToken;
     IVitalHumanVerifier public humanVerifier;
     address public lpReceiver;
     address public treasuryReceiver;
@@ -70,18 +70,18 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
     constructor(
         address initialOwner,
         address usdt_,
-        address chronoCoin_,
+        address myzcoinToken_,
         address humanVerifier_,
         address lpReceiver_,
         address treasuryReceiver_,
         uint256 launchTime_
     ) Ownable(initialOwner) {
-        require(usdt_ != address(0) && chronoCoin_ != address(0), "Invalid token");
+        require(usdt_ != address(0) && myzcoinToken_ != address(0), "Invalid token");
         require(humanVerifier_ != address(0), "Invalid verifier");
         require(lpReceiver_ != address(0) && treasuryReceiver_ != address(0), "Invalid receiver");
         launchTime = launchTime_;
         usdt = IERC20(usdt_);
-        chronoCoin = ChronoMinuteToken(chronoCoin_);
+        myzcoinToken = MyzcoinToken(myzcoinToken_);
         humanVerifier = IVitalHumanVerifier(humanVerifier_);
         lpReceiver = lpReceiver_;
         treasuryReceiver = treasuryReceiver_;
@@ -171,10 +171,10 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
     }
 
     function remainingSupply() public view returns (uint256) {
-        return chronoCoin.MAX_SUPPLY() - chronoCoin.totalMinted();
+        return myzcoinToken.MAX_SUPPLY() - myzcoinToken.totalMinted();
     }
 
-    /// @notice Mints MIN accrued from unpaused time. Unminted minutes do NOT roll over.
+    /// @notice Mints MYZ accrued from unpaused time. Unminted minutes do NOT roll over.
     function mintFromTime(uint256 amount) external nonReentrant whenNotPaused {
         UserInfo storage u = users[msg.sender];
         require(u.activated, "Wallet not activated");
@@ -186,7 +186,7 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
         u.lastMintTimestamp = block.timestamp;
         u.pausedSnapshotAtMint = totalPausedDuration;
 
-        chronoCoin.mintByProtocol(msg.sender, amount);
+        myzcoinToken.mintByProtocol(msg.sender, amount);
         emit TimeMinted(msg.sender, amount, block.timestamp);
     }
 
@@ -198,7 +198,7 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
         return (_activeSecondsSince(u.lastDepositTimestamp, u.pausedSnapshotAtDeposit) / MINUTE) * MINT_PER_MINUTE;
     }
 
-    /// @notice Deposits MIN to the pool, capped at 1 MIN per unpaused elapsed minute (non-rollover).
+    /// @notice Deposits MYZ to the pool, capped at 1 MYZ per unpaused elapsed minute (non-rollover).
     function deposit(uint256 amount) external nonReentrant whenNotPaused {
         UserInfo storage u = users[msg.sender];
         require(u.activated, "Wallet not activated");
@@ -210,11 +210,11 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
         u.poolBalance += amount;
         totalPooled += amount;
 
-        IERC20(address(chronoCoin)).safeTransferFrom(msg.sender, address(this), amount);
+        IERC20(address(myzcoinToken)).safeTransferFrom(msg.sender, address(this), amount);
         emit Deposited(msg.sender, amount);
     }
 
-    /// @notice Withdraws pooled MIN with no cooldown. Never paused.
+    /// @notice Withdraws pooled MYZ with no cooldown. Never paused.
     function withdraw(uint256 amount) external nonReentrant {
         UserInfo storage u = users[msg.sender];
         require(amount > 0, "Amount must be > 0");
@@ -223,7 +223,7 @@ contract ChronoMinuteProtocol is Ownable, ReentrancyGuard, Pausable {
         u.poolBalance -= amount;
         totalPooled -= amount;
 
-        IERC20(address(chronoCoin)).safeTransfer(msg.sender, amount);
+        IERC20(address(myzcoinToken)).safeTransfer(msg.sender, amount);
         emit Withdrawn(msg.sender, amount);
     }
 }

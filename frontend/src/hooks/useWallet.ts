@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrowserProvider, getAddress, toQuantity, type Eip1193Provider } from "ethers";
-import type { MincoinConfig } from "../config";
+import type { MyzcoinConfig } from "../config";
 
 type InjectedProvider = Eip1193Provider & {
   on?: (event: string, cb: (...args: any[]) => void) => void;
@@ -14,7 +14,7 @@ declare global {
 }
 
 /** Injected EIP-1193 wallet (MetaMask, Rabby, …) with chain switching to the configured Arbitrum network. */
-export function useWallet(config: MincoinConfig) {
+export function useWallet(config: MyzcoinConfig) {
   const injected = typeof window !== "undefined" ? window.ethereum : undefined;
   const [account, setAccount] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);

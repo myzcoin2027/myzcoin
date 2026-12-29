@@ -7,7 +7,7 @@ function groupThousands(value: string): string {
   return frac && !/^0+$/.test(frac) ? `${grouped}.${frac.replace(/0+$/, "")}` : grouped;
 }
 
-/** 60000000000000000000n -> "60 MIN" */
+/** 60000000000000000000n -> "60 MYZ" */
 export function formatMin(wei: bigint, withSymbol = true): string {
   const s = groupThousands(formatUnits(wei, TOKEN_DECIMALS));
   return withSymbol ? `${s} ${TOKEN_SYMBOL}` : s;

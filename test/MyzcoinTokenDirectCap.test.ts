@@ -2,10 +2,10 @@ import { expect } from "chai";
 import { ethers } from "hardhat";
 import { impersonateAccount, setBalance, loadFixture } from "@nomicfoundation/hardhat-network-helpers";
 
-describe("ChronoMinuteToken direct cap (mintByProtocol)", () => {
+describe("MyzcoinToken direct cap (mintByProtocol)", () => {
   async function fixture() {
     const [owner, alice] = await ethers.getSigners();
-    const token = await ethers.deployContract("ChronoMinuteToken", [owner.address]);
+    const token = await ethers.deployContract("MyzcoinToken", [owner.address]);
     const protocolAddr = ethers.Wallet.createRandom().address;
     await token.setProtocolContract(protocolAddr);
     await impersonateAccount(protocolAddr);

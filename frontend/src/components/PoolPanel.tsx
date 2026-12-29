@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Contract, parseUnits, type BrowserProvider } from "ethers";
-import { TOKEN_DECIMALS, TOKEN_SYMBOL, type MincoinConfig } from "../config";
+import { TOKEN_DECIMALS, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { describeError } from "../lib/errors";
 import { formatMin } from "../lib/format";
 import { notifyChainChanged, onChainChanged } from "../lib/events";
 
-/** Pool: deposit up to 1 MIN per unpaused minute since the last deposit; withdraw any time (never paused). */
-export function PoolPanel({ provider, account, config }: { provider: BrowserProvider; account: string; config: MincoinConfig }) {
+/** Pool: deposit up to 1 MYZ per unpaused minute since the last deposit; withdraw any time (never paused). */
+export function PoolPanel({ provider, account, config }: { provider: BrowserProvider; account: string; config: MyzcoinConfig }) {
   const [state, setState] = useState<{ pooled: bigint; depositable: bigint } | null>(null);
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);

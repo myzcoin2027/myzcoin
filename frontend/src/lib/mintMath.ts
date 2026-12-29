@@ -9,7 +9,7 @@ export interface UserState {
   pausedSnapshotAtMint: bigint;
 }
 
-/** Unpaused seconds since the last mint, mirroring ChronoMinuteProtocol._activeSecondsSince. */
+/** Unpaused seconds since the last mint, mirroring MyzcoinProtocol._activeSecondsSince. */
 function activeSecondsSinceMint(user: UserState, chainNowSec: number, pausedTotal: bigint): bigint {
   const elapsed = BigInt(Math.max(0, Math.floor(chainNowSec))) - user.lastMintTimestamp;
   const active = elapsed - (pausedTotal - user.pausedSnapshotAtMint);
@@ -17,7 +17,7 @@ function activeSecondsSinceMint(user: UserState, chainNowSec: number, pausedTota
 }
 
 /**
- * Mirrors ChronoMinuteProtocol.getMaxMintable (before the MAX_SUPPLY check).
+ * Mirrors MyzcoinProtocol.getMaxMintable (before the MAX_SUPPLY check).
  * `pausedTotal` is pausedDurationTotal(); while paused, use the on-chain value instead (accrual is frozen).
  */
 export function estimateMaxMintable(user: UserState, chainNowSec: number, pausedTotal: bigint): bigint {
@@ -26,7 +26,7 @@ export function estimateMaxMintable(user: UserState, chainNowSec: number, paused
   return (activeSecondsSinceMint(user, chainNowSec, pausedTotal) / 60n) * MINT_PER_MINUTE;
 }
 
-/** Seconds until the next +1 MIN accrual tick, or null when nothing accrues (inactive or paused). */
+/** Seconds until the next +1 MYZ accrual tick, or null when nothing accrues (inactive or paused). */
 export function secondsUntilNextTick(
   user: UserState,
   chainNowSec: number,
@@ -44,7 +44,7 @@ export type MintValidation =
   | { ok: false; error: string };
 
 export function validateMintAmount(amount: bigint, maxMintable: bigint, remainingSupply: bigint): MintValidation {
-  if (amount <= 0n) return { ok: false, error: "Enter an amount greater than 0 MIN" };
+  if (amount <= 0n) return { ok: false, error: "Enter an amount greater than 0 MYZ" };
   if (amount > remainingSupply) {
     return { ok: false, error: `Only ${formatMin(remainingSupply)} remain before MAX_SUPPLY` };
   }

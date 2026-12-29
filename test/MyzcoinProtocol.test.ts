@@ -4,21 +4,21 @@ import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 
 const LAUNCH_NOW = 0n; // activation open immediately in unit tests
 
-const MIN = 10n ** 18n;
+const MYZ = 10n ** 18n;
 const USDT = 1_000_000n;
 const coder = ethers.AbiCoder.defaultAbiCoder();
 const mockProof = (humanId: string) => coder.encode(["bytes32"], [humanId]);
 const humanA = ethers.id("human-A");
 const humanB = ethers.id("human-B");
 
-describe("ChronoMinuteProtocol", () => {
+describe("MyzcoinProtocol", () => {
   async function deployFixture() {
     const [owner, lp, treasury, alice, bob, carol] = await ethers.getSigners();
 
     const usdt = await ethers.deployContract("MockUSDT");
-    const token = await ethers.deployContract("ChronoMinuteToken", [owner.address]);
+    const token = await ethers.deployContract("MyzcoinToken", [owner.address]);
     const verifier = await ethers.deployContract("MockVitalHumanVerifier");
-    const protocol = await ethers.deployContract("ChronoMinuteProtocol", [
+    const protocol = await ethers.deployContract("MyzcoinProtocol", [
       owner.address,
       await usdt.getAddress(),
       await token.getAddress(),
@@ -43,10 +43,10 @@ describe("ChronoMinuteProtocol", () => {
   }
 
   describe("token identity", () => {
-    it("is Mincoin (MIN) with 18 decimals and USDT has 6 decimals", async () => {
+    it("is Myzcoin (MYZ) with 18 decimals and USDT has 6 decimals", async () => {
       const { token, usdt } = await loadFixture(deployFixture);
-      expect(await token.name()).to.equal("Mincoin");
-      expect(await token.symbol()).to.equal("MIN");
+      expect(await token.name()).to.equal("Myzcoin");
+      expect(await token.symbol()).to.equal("MYZ");
       expect(await token.decimals()).to.equal(18n);
       expect(await usdt.decimals()).to.equal(6n);
     });
@@ -94,7 +94,7 @@ describe("ChronoMinuteProtocol", () => {
     it("blocks activation until launchTime, then opens exactly at launchTime", async () => {
       const { owner, lp, treasury, alice, usdt, token, verifier } = await loadFixture(deployFixture);
       const launch = BigInt(await time.latest()) + 3_600n;
-      const gated = await ethers.deployContract("ChronoMinuteProtocol", [
+      const gated = await ethers.deployContract("MyzcoinProtocol", [
         owner.address,
         await usdt.getAddress(),
         await token.getAddress(),
@@ -119,23 +119,23 @@ describe("ChronoMinuteProtocol", () => {
     it("requires an activated wallet", async () => {
       const { protocol, bob } = await loadFixture(activatedFixture);
       expect(await protocol.getMaxMintable(bob.address)).to.equal(0n);
-      await expect(protocol.connect(bob).mintFromTime(MIN)).to.be.revertedWith("Wallet not activated");
+      await expect(protocol.connect(bob).mintFromTime(MYZ)).to.be.revertedWith("Wallet not activated");
     });
 
-    it("caps the initial mint at 60 MIN", async () => {
+    it("caps the initial mint at 60 MYZ", async () => {
       const { protocol, token, alice } = await loadFixture(activatedFixture);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(60n * MIN);
-      await expect(protocol.connect(alice).mintFromTime(61n * MIN)).to.be.revertedWith(
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(60n * MYZ);
+      await expect(protocol.connect(alice).mintFromTime(61n * MYZ)).to.be.revertedWith(
         "Exceeds time-based mint cap",
       );
-      await expect(protocol.connect(alice).mintFromTime(60n * MIN)).to.emit(protocol, "TimeMinted");
-      expect(await token.balanceOf(alice.address)).to.equal(60n * MIN);
+      await expect(protocol.connect(alice).mintFromTime(60n * MYZ)).to.emit(protocol, "TimeMinted");
+      expect(await token.balanceOf(alice.address)).to.equal(60n * MYZ);
       expect((await protocol.users(alice.address)).hasMintedFirst).to.equal(true);
     });
 
-    it("accrues 1 MIN per full minute after the first mint", async () => {
+    it("accrues 1 MYZ per full minute after the first mint", async () => {
       const { protocol, alice } = await loadFixture(activatedFixture);
-      await protocol.connect(alice).mintFromTime(60n * MIN);
+      await protocol.connect(alice).mintFromTime(60n * MYZ);
       expect(await protocol.getMaxMintable(alice.address)).to.equal(0n);
       await expect(protocol.connect(alice).mintFromTime(1n)).to.be.revertedWith("Exceeds time-based mint cap");
 
@@ -143,21 +143,21 @@ describe("ChronoMinuteProtocol", () => {
       await time.increaseTo(last + 59n);
       expect(await protocol.getMaxMintable(alice.address)).to.equal(0n);
       await time.increaseTo(last + 60n);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(MIN);
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(MYZ);
       await time.increaseTo(last + 5n * 60n);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(5n * MIN);
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(5n * MYZ);
     });
 
     it("does not roll over unminted minutes (partial mint resets the clock)", async () => {
       const { protocol, token, alice } = await loadFixture(activatedFixture);
-      await protocol.connect(alice).mintFromTime(60n * MIN);
+      await protocol.connect(alice).mintFromTime(60n * MYZ);
       await time.increase(5 * 60);
-      await protocol.connect(alice).mintFromTime(2n * MIN); // 3 accrued MIN forfeited
+      await protocol.connect(alice).mintFromTime(2n * MYZ); // 3 accrued MYZ forfeited
       expect(await protocol.getMaxMintable(alice.address)).to.equal(0n);
-      await expect(protocol.connect(alice).mintFromTime(MIN)).to.be.revertedWith("Exceeds time-based mint cap");
+      await expect(protocol.connect(alice).mintFromTime(MYZ)).to.be.revertedWith("Exceeds time-based mint cap");
       await time.increase(60);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(MIN);
-      expect(await token.balanceOf(alice.address)).to.equal(62n * MIN);
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(MYZ);
+      expect(await token.balanceOf(alice.address)).to.equal(62n * MYZ);
     });
 
     it("rejects zero-amount mints", async () => {
@@ -169,60 +169,60 @@ describe("ChronoMinuteProtocol", () => {
   describe("pool deposits and withdrawals", () => {
     async function mintedFixture() {
       const f = await activatedFixture();
-      await f.protocol.connect(f.alice).mintFromTime(60n * MIN);
+      await f.protocol.connect(f.alice).mintFromTime(60n * MYZ);
       await f.token.connect(f.alice).approve(await f.protocol.getAddress(), ethers.MaxUint256);
       return f;
     }
 
-    it("caps deposits at 1 MIN per elapsed minute", async () => {
+    it("caps deposits at 1 MYZ per elapsed minute", async () => {
       const { protocol, alice } = await loadFixture(mintedFixture);
-      await expect(protocol.connect(alice).deposit(MIN)).to.be.revertedWith("Exceeds time-based deposit cap");
+      await expect(protocol.connect(alice).deposit(MYZ)).to.be.revertedWith("Exceeds time-based deposit cap");
       await time.increase(3 * 60);
-      expect(await protocol.getMaxDepositable(alice.address)).to.equal(3n * MIN);
-      await expect(protocol.connect(alice).deposit(4n * MIN)).to.be.revertedWith(
+      expect(await protocol.getMaxDepositable(alice.address)).to.equal(3n * MYZ);
+      await expect(protocol.connect(alice).deposit(4n * MYZ)).to.be.revertedWith(
         "Exceeds time-based deposit cap",
       );
-      await expect(protocol.connect(alice).deposit(3n * MIN))
+      await expect(protocol.connect(alice).deposit(3n * MYZ))
         .to.emit(protocol, "Deposited")
-        .withArgs(alice.address, 3n * MIN);
+        .withArgs(alice.address, 3n * MYZ);
       expect(await protocol.getMaxDepositable(alice.address)).to.equal(0n);
-      await expect(protocol.connect(alice).deposit(MIN)).to.be.revertedWith("Exceeds time-based deposit cap");
-      expect((await protocol.users(alice.address)).poolBalance).to.equal(3n * MIN);
+      await expect(protocol.connect(alice).deposit(MYZ)).to.be.revertedWith("Exceeds time-based deposit cap");
+      expect((await protocol.users(alice.address)).poolBalance).to.equal(3n * MYZ);
     });
 
     it("rejects deposits from inactive wallets", async () => {
       const { protocol, bob } = await loadFixture(mintedFixture);
-      await expect(protocol.connect(bob).deposit(MIN)).to.be.revertedWith("Wallet not activated");
+      await expect(protocol.connect(bob).deposit(MYZ)).to.be.revertedWith("Wallet not activated");
     });
 
     it("allows immediate withdrawals with no cooldown", async () => {
       const { protocol, token, alice } = await loadFixture(mintedFixture);
       await time.increase(10 * 60);
-      await protocol.connect(alice).deposit(10n * MIN);
-      await expect(protocol.connect(alice).withdraw(4n * MIN))
+      await protocol.connect(alice).deposit(10n * MYZ);
+      await expect(protocol.connect(alice).withdraw(4n * MYZ))
         .to.emit(protocol, "Withdrawn")
-        .withArgs(alice.address, 4n * MIN);
-      await protocol.connect(alice).withdraw(6n * MIN);
-      expect(await token.balanceOf(alice.address)).to.equal(60n * MIN);
+        .withArgs(alice.address, 4n * MYZ);
+      await protocol.connect(alice).withdraw(6n * MYZ);
+      expect(await token.balanceOf(alice.address)).to.equal(60n * MYZ);
       expect(await protocol.totalPooled()).to.equal(0n);
       await expect(protocol.connect(alice).withdraw(1n)).to.be.revertedWith("Insufficient pool balance");
     });
 
-    it("allows immediate MIN transfers with no cooldown", async () => {
+    it("allows immediate MYZ transfers with no cooldown", async () => {
       const { token, alice, bob } = await loadFixture(mintedFixture);
-      await token.connect(alice).transfer(bob.address, 10n * MIN);
-      await token.connect(alice).transfer(bob.address, 10n * MIN);
-      expect(await token.balanceOf(bob.address)).to.equal(20n * MIN);
+      await token.connect(alice).transfer(bob.address, 10n * MYZ);
+      await token.connect(alice).transfer(bob.address, 10n * MYZ);
+      expect(await token.balanceOf(bob.address)).to.equal(20n * MYZ);
     });
   });
 
   describe("emergency pause", () => {
     async function pausableFixture() {
       const f = await activatedFixture();
-      await f.protocol.connect(f.alice).mintFromTime(60n * MIN);
+      await f.protocol.connect(f.alice).mintFromTime(60n * MYZ);
       await f.token.connect(f.alice).approve(await f.protocol.getAddress(), ethers.MaxUint256);
       await time.increase(10 * 60);
-      await f.protocol.connect(f.alice).deposit(5n * MIN);
+      await f.protocol.connect(f.alice).deposit(5n * MYZ);
       await f.protocol.setPauseGuardian(f.carol.address);
       return f;
     }
@@ -235,11 +235,11 @@ describe("ChronoMinuteProtocol", () => {
         protocol,
         "EnforcedPause",
       );
-      await expect(protocol.connect(alice).mintFromTime(MIN)).to.be.revertedWithCustomError(protocol, "EnforcedPause");
-      await expect(protocol.connect(alice).deposit(MIN)).to.be.revertedWithCustomError(protocol, "EnforcedPause");
+      await expect(protocol.connect(alice).mintFromTime(MYZ)).to.be.revertedWithCustomError(protocol, "EnforcedPause");
+      await expect(protocol.connect(alice).deposit(MYZ)).to.be.revertedWithCustomError(protocol, "EnforcedPause");
 
       await expect(protocol.connect(carol).unpause()).to.emit(protocol, "Unpaused");
-      await expect(protocol.connect(alice).mintFromTime(MIN)).to.emit(protocol, "TimeMinted");
+      await expect(protocol.connect(alice).mintFromTime(MYZ)).to.emit(protocol, "TimeMinted");
       await expect(protocol.connect(bob).activateWallet(mockProof(humanB))).to.emit(protocol, "WalletActivated");
     });
 
@@ -251,18 +251,18 @@ describe("ChronoMinuteProtocol", () => {
         BigInt((await ethers.provider.getBlock((await (await p).wait()).blockNumber))!.timestamp);
       const expectedMintable = async () => {
         const now = BigInt(await time.latest());
-        return ((now - t0 - (await protocol.pausedDurationTotal())) / 60n) * MIN;
+        return ((now - t0 - (await protocol.pausedDurationTotal())) / 60n) * MYZ;
       };
 
       await time.increaseTo(t0 + 90n);
       const p1 = await ts(protocol.connect(carol).pause());
       await time.increase(10 * 60);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(MIN); // frozen while paused
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(MYZ); // frozen while paused
       expect(await protocol.pausedDurationTotal()).to.equal(BigInt(await time.latest()) - p1);
       const u1 = await ts(protocol.connect(carol).unpause());
       expect(await protocol.totalPausedDuration()).to.equal(u1 - p1);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(MIN);
-      expect(await protocol.getMaxDepositable(alice.address)).to.be.lessThan(3n * MIN);
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(MYZ);
+      expect(await protocol.getMaxDepositable(alice.address)).to.be.lessThan(3n * MYZ);
 
       await time.increase(30);
       const p2 = await ts(protocol.connect(carol).pause());
@@ -271,21 +271,21 @@ describe("ChronoMinuteProtocol", () => {
       expect(await protocol.totalPausedDuration()).to.equal(u1 - p1 + (u2 - p2));
       expect(await protocol.pausedAt()).to.equal(0n);
       expect(await protocol.getMaxMintable(alice.address)).to.equal(await expectedMintable());
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(2n * MIN);
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(2n * MYZ);
 
-      await expect(protocol.connect(alice).mintFromTime(3n * MIN)).to.be.revertedWith("Exceeds time-based mint cap");
-      await protocol.connect(alice).mintFromTime(2n * MIN);
+      await expect(protocol.connect(alice).mintFromTime(3n * MYZ)).to.be.revertedWith("Exceeds time-based mint cap");
+      await protocol.connect(alice).mintFromTime(2n * MYZ);
       expect(await protocol.getMaxMintable(alice.address)).to.equal(0n);
       await time.increase(60);
-      expect(await protocol.getMaxMintable(alice.address)).to.equal(MIN);
+      expect(await protocol.getMaxMintable(alice.address)).to.equal(MYZ);
     });
 
-    it("never blocks withdrawals or MIN transfers", async () => {
+    it("never blocks withdrawals or MYZ transfers", async () => {
       const { protocol, token, alice, bob, carol } = await loadFixture(pausableFixture);
       await protocol.connect(carol).pause();
-      await expect(protocol.connect(alice).withdraw(5n * MIN)).to.emit(protocol, "Withdrawn");
-      await token.connect(alice).transfer(bob.address, 10n * MIN);
-      expect(await token.balanceOf(bob.address)).to.equal(10n * MIN);
+      await expect(protocol.connect(alice).withdraw(5n * MYZ)).to.emit(protocol, "Withdrawn");
+      await token.connect(alice).transfer(bob.address, 10n * MYZ);
+      expect(await token.balanceOf(bob.address)).to.equal(10n * MYZ);
     });
 
     it("lets only the guardian or owner pause, and only the owner appoint the guardian", async () => {

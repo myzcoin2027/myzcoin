@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { BrowserProvider, Contract, getAddress } from "ethers";
-import { ACTIVATION_FEE, type MincoinConfig } from "../config";
+import { ACTIVATION_FEE, type MyzcoinConfig } from "../config";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import {
   requestAttestation,
@@ -25,10 +25,10 @@ export type ActivationStep =
   | "done"
   | "error";
 
-export interface UseChronoActivationOptions {
+export interface UseMyzcoinActivationOptions {
   provider: BrowserProvider | null;
   account: string | null;
-  config: MincoinConfig;
+  config: MyzcoinConfig;
   /** Proves a unique human for this challenge (World ID bound to the wallet; dev subject id on test backends). */
   verifyIdentity: (challenge: Challenge) => Promise<IdentityEvidence>;
   /** Capture vital samples AFTER the challenge is issued (samples must fall inside the challenge window). */
@@ -36,7 +36,7 @@ export interface UseChronoActivationOptions {
 }
 
 /** /auth/challenge -> World ID -> vital capture -> /auth/attest -> exact 1 USDT approve -> activateWallet(proof) */
-export function useChronoActivation(opts: UseChronoActivationOptions) {
+export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
   const { provider, account, config, collectVitalSamples, verifyIdentity } = opts;
   const [step, setStep] = useState<ActivationStep>("idle");
   const [error, setError] = useState<string | null>(null);

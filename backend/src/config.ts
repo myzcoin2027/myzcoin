@@ -85,7 +85,7 @@ function loadIdentity(env: NodeJS.ProcessEnv, mainnet: boolean): IdentityConfig 
     worldId: {
       appId,
       rpId,
-      action: env.WORLD_ID_ACTION?.trim() || "mincoin-activate",
+      action: env.WORLD_ID_ACTION?.trim() || "myzcoin-activate",
       signingKey,
       environment,
       verifyBaseUrl: (env.WORLD_ID_VERIFY_BASE_URL?.trim() || "https://developer.world.org").replace(/\/$/, ""),

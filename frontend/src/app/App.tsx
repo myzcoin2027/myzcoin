@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Contract, JsonRpcProvider } from "ethers";
 import { IDKitRequestWidget, proofOfHuman, type IDKitResult } from "@worldcoin/idkit";
-import { LAUNCH_TIME, TOKEN_NAME, TOKEN_SYMBOL, type MincoinConfig } from "../config";
+import { LAUNCH_TIME, TOKEN_NAME, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { useWallet } from "../hooks/useWallet";
-import { MincoinPanel } from "../components/MincoinPanel";
+import { MyzcoinPanel } from "../components/MyzcoinPanel";
 import { PoolPanel } from "../components/PoolPanel";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { captureVitalSamples } from "../lib/rppg";
@@ -26,7 +26,7 @@ function useNow(ms = 1000) {
 }
 
 /** Reads the immutable launchTime from the deployed protocol (falls back to the release constant). */
-function useLaunchTime(config: MincoinConfig): number {
+function useLaunchTime(config: MyzcoinConfig): number {
   const [launchTime, setLaunchTime] = useState<number>(LAUNCH_TIME);
   useEffect(() => {
     const rpc = new JsonRpcProvider(config.rpcUrl, config.chainId, { staticNetwork: true });
@@ -50,7 +50,7 @@ function launchCountdown(nowMs: number, launchTime: number): string | null {
 
 /** Testnet-only fallback identity (backend IDENTITY_PROVIDER=dev): one random subject per browser. */
 function devSubjectId(): string {
-  const key = "mincoin.devSubjectId";
+  const key = "myzcoin.devSubjectId";
   let id = localStorage.getItem(key);
   if (!id) {
     id = crypto.randomUUID();
@@ -59,7 +59,7 @@ function devSubjectId(): string {
   return id;
 }
 
-export function App({ config }: { config: MincoinConfig }) {
+export function App({ config }: { config: MyzcoinConfig }) {
   const wallet = useWallet(config);
   const now = useNow();
   const launchTime = useLaunchTime(config);
@@ -157,7 +157,7 @@ export function App({ config }: { config: MincoinConfig }) {
         <>
           <p className="muted account">Connected: {wallet.account}</p>
           <div className="card">
-            <MincoinPanel
+            <MyzcoinPanel
               provider={wallet.provider}
               account={wallet.account}
               config={config}
@@ -207,7 +207,7 @@ export function App({ config }: { config: MincoinConfig }) {
       <footer>
         <p>
           Contracts:{" "}
-          <a href={link(config.tokenAddress)} target="_blank" rel="noreferrer">MIN token</a> ·{" "}
+          <a href={link(config.tokenAddress)} target="_blank" rel="noreferrer">MYZ token</a> ·{" "}
           <a href={link(config.protocolAddress)} target="_blank" rel="noreferrer">Protocol</a>
         </p>
         <p className="muted">Unaudited experimental software. Nothing here is financial advice.</p>

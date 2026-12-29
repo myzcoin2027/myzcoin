@@ -200,12 +200,12 @@ export async function main(): Promise<void> {
 
   const server = app.listen(config.port, () => {
     console.log(
-      `[mincoin-backend] listening on :${config.port} chainId=${config.chainId} protocol=${config.protocolContract} ` +
+      `[myzcoin-backend] listening on :${config.port} chainId=${config.chainId} protocol=${config.protocolContract} ` +
         `signer=${signerAddress} (${config.signer.kind}) identity=${config.identity.provider} vitalCheck=${config.vitalCheck} ` +
         `store=${redis ? "redis" : "memory"}`,
     );
-    if (!redis) console.warn("[mincoin-backend] In-memory challenge store: single instance only. Set REDIS_URL in production.");
-    if (config.signer.kind === "local") console.warn("[mincoin-backend] Local private-key signer: move to KMS_KEY_ID for production.");
+    if (!redis) console.warn("[myzcoin-backend] In-memory challenge store: single instance only. Set REDIS_URL in production.");
+    if (config.signer.kind === "local") console.warn("[myzcoin-backend] Local private-key signer: move to KMS_KEY_ID for production.");
   });
 
   const shutdown = () => {
@@ -220,7 +220,7 @@ export async function main(): Promise<void> {
 
 if (require.main === module) {
   main().catch((err) => {
-    console.error("[mincoin-backend] fatal:", err instanceof Error ? err.message : err);
+    console.error("[myzcoin-backend] fatal:", err instanceof Error ? err.message : err);
     process.exit(1);
   });
 }

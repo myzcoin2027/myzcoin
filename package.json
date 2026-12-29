@@ -1,8 +1,8 @@
 {
-  "name": "mincoin",
+  "name": "myzcoin",
   "version": "1.0.0",
   "private": true,
-  "description": "Mincoin (MIN) protocol - 1M = 1C",
+  "description": "Myzcoin (MYZ) protocol - 1M = 1C",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test"

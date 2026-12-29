@@ -45,7 +45,7 @@ export interface RedisLike {
 export class RedisChallengeStore implements ChallengeStore {
   constructor(
     private readonly redis: RedisLike,
-    private readonly prefix = "mincoin:challenge:",
+    private readonly prefix = "myzcoin:challenge:",
   ) {}
 
   async put(challenge: Challenge, ttlSeconds: number): Promise<void> {

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-29T03:05:19.932Z",
+  "at": "2026-12-29T17:08:13.261Z",
   "testUser": "0x8Ccd04Ad6B8003123Ae5c5FF9284D7e502c9A42a",
   "results": [
     [
@@ -13,6 +13,11 @@
       null
     ],
     [
+      "activation blocked before launchTime",
+      true,
+      "reverted: Not launched"
+    ],
+    [
       "protocol launched on schedule",
       true,
       null
@@ -20,12 +25,12 @@
     [
       "backend challenge -> attest",
       true,
-      "humanId 0xccf9ac7c…"
+      "humanId 0x1cd674b1…"
     ],
     [
       "activateWallet with backend proof",
       true,
-      "tx 0xc13743e108bf4f19523ee67c77f3965133f07ed91e713d1eceb8f9832b4cd9c2"
+      "tx 0x907d66d994ae006fb562bac8987386de974a758a4442b7c133f5390fe240744c"
     ],
     [
       "fee split 0.7 LP / 0.3 treasury",
@@ -38,9 +43,9 @@
       null
     ],
     [
-      "mint 60 MIN",
+      "mint 60 MYZ",
       true,
-      "tx 0x87fef7f8ab81250c5ce607af100d0d05557a5d061c66a3ca866d65068f453088"
+      "tx 0x0698a31791ed17339413cc8b12c7ac5353241d723cdb952a33e41296ebacf27c"
     ],
     [
       "no extra mint before next minute",
@@ -53,14 +58,14 @@
       null
     ],
     [
-      "paused: mint blocked, MIN transfer still works",
+      "paused: mint blocked, MYZ transfer still works",
       true,
       null
     ],
     [
       "paused: accrual frozen (>60s paused)",
       true,
-      "0.0 MIN"
+      "0.0 MYZ"
     ],
     [
       "Safe 2/3 unpause()",
@@ -70,7 +75,7 @@
     [
       "unpause: paused seconds excluded from accrual",
       true,
-      "paused +82s, mintable 0.0 MIN"
+      "paused +81s, mintable 0.0 MYZ"
     ],
     [
       "Safe signer rotation (immediate) and restore",

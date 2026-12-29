@@ -9,13 +9,13 @@ describe("Backend ProofSigner -> on-chain verification", () => {
   it("activates a wallet with a backend-generated proof and rejects replays", async () => {
     const [owner, attestor, lp, treasury, alice, bob] = await ethers.getSigners();
     const usdt = await ethers.deployContract("MockUSDT");
-    const token = await ethers.deployContract("ChronoMinuteToken", [owner.address]);
+    const token = await ethers.deployContract("MyzcoinToken", [owner.address]);
     const verifier = await ethers.deployContract("SignatureVitalHumanVerifier", [
       owner.address,
       attestor.address,
       ethers.ZeroAddress,
     ]);
-    const protocol = await ethers.deployContract("ChronoMinuteProtocol", [
+    const protocol = await ethers.deployContract("MyzcoinProtocol", [
       owner.address,
       await usdt.getAddress(),
       await token.getAddress(),

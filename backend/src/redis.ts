@@ -2,12 +2,12 @@ import { createClient } from "redis";
 import type { RedisLike } from "./challengeStore";
 import type { RedisCounter } from "./rateLimiter";
 
-export type MincoinRedis = RedisLike & RedisCounter & { ping(): Promise<boolean>; quit(): Promise<void> };
+export type MyzcoinRedis = RedisLike & RedisCounter & { ping(): Promise<boolean>; quit(): Promise<void> };
 
 /** Connects node-redis and adapts it to the narrow interfaces the app uses. */
-export async function connectRedis(url: string): Promise<MincoinRedis> {
+export async function connectRedis(url: string): Promise<MyzcoinRedis> {
   const client = createClient({ url });
-  client.on("error", (err) => console.error("[mincoin-backend] redis error:", err.message));
+  client.on("error", (err) => console.error("[myzcoin-backend] redis error:", err.message));
   await client.connect();
   return {
     async setNxEx(key, value, ttlSeconds) {

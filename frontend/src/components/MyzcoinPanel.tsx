@@ -1,15 +1,15 @@
 import { useState } from "react";
 import type { BrowserProvider } from "ethers";
-import { INITIAL_MINT_CAP, TOKEN_SYMBOL, type MincoinConfig } from "../config";
-import { useChronoActivation } from "../hooks/useChronoActivation";
-import { useChronoMint } from "../hooks/useChronoMint";
+import { INITIAL_MINT_CAP, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
+import { useMyzcoinActivation } from "../hooks/useMyzcoinActivation";
+import { useMyzcoinMint } from "../hooks/useMyzcoinMint";
 import { formatMin } from "../lib/format";
 import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
-export interface MincoinPanelProps {
+export interface MyzcoinPanelProps {
   provider: BrowserProvider | null;
   account: string | null;
-  config: MincoinConfig;
+  config: MyzcoinConfig;
   verifyIdentity: (challenge: Challenge) => Promise<IdentityEvidence>;
   collectVitalSamples: (challenge: Challenge) => Promise<VitalSample[]>;
 }
@@ -25,9 +25,9 @@ const STEP_LABELS: Record<string, string> = {
   done: "Activated",
 };
 
-export function MincoinPanel(props: MincoinPanelProps) {
-  const activation = useChronoActivation(props);
-  const mint = useChronoMint({
+export function MyzcoinPanel(props: MyzcoinPanelProps) {
+  const activation = useMyzcoinActivation(props);
+  const mint = useMyzcoinMint({
     ...props,
     confirmPartialMint: ({ warning }) => window.confirm(warning),
   });

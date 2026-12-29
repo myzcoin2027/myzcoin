@@ -1,0 +1,91 @@
+{
+  "at": "2026-12-29T03:05:19.932Z",
+  "testUser": "0x8Ccd04Ad6B8003123Ae5c5FF9284D7e502c9A42a",
+  "results": [
+    [
+      "fund test user + Safe executor",
+      true,
+      null
+    ],
+    [
+      "MockUSDT faucet + approve exactly 1 USDT",
+      true,
+      null
+    ],
+    [
+      "protocol launched on schedule",
+      true,
+      null
+    ],
+    [
+      "backend challenge -> attest",
+      true,
+      "humanId 0xccf9ac7c…"
+    ],
+    [
+      "activateWallet with backend proof",
+      true,
+      "tx 0xc13743e108bf4f19523ee67c77f3965133f07ed91e713d1eceb8f9832b4cd9c2"
+    ],
+    [
+      "fee split 0.7 LP / 0.3 treasury",
+      true,
+      null
+    ],
+    [
+      "proof replay rejected",
+      true,
+      null
+    ],
+    [
+      "mint 60 MIN",
+      true,
+      "tx 0x87fef7f8ab81250c5ce607af100d0d05557a5d061c66a3ca866d65068f453088"
+    ],
+    [
+      "no extra mint before next minute",
+      true,
+      null
+    ],
+    [
+      "Safe 2/3 pause()",
+      true,
+      null
+    ],
+    [
+      "paused: mint blocked, MIN transfer still works",
+      true,
+      null
+    ],
+    [
+      "paused: accrual frozen (>60s paused)",
+      true,
+      "0.0 MIN"
+    ],
+    [
+      "Safe 2/3 unpause()",
+      true,
+      null
+    ],
+    [
+      "unpause: paused seconds excluded from accrual",
+      true,
+      "paused +82s, mintable 0.0 MIN"
+    ],
+    [
+      "Safe signer rotation (immediate) and restore",
+      true,
+      null
+    ],
+    [
+      "Timelock schedule via Safe; direct execute by an EOA refused",
+      true,
+      null
+    ],
+    [
+      "Timelock execute via Safe after delay",
+      true,
+      "delay 300s"
+    ]
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "network": "arbitrumSepolia",
+  "chainId": "421614",
+  "deployer": "0x20c625ab0fA9715bC6F291D6D542f1B7FBd56De2",
+  "deployedAt": "2026-12-29T16:38:57.547Z",
+  "launchTime": "1798562592",
+  "safe": "0xf3224A9f4489EE27852D79013c191Fa16fF6779d",
+  "attestationSigner": "0x55cfA7B66d3344DFC6022D321f42B901f019dF94",
+  "usdtIsMock": true,
+  "contracts": {
+    "usdt": "0x04e6bd32CaF6c1180f4281faD1Be07B2a51a3388",
+    "token": "0x145a0C304c6fb354013A8baeB1AC1819D1A8Aa2e",
+    "verifier": "0x14E655E893EE783d4EF90431a10Fe5fA8B5fB058",
+    "protocol": "0xF89d95AB3A7696b8e3BD89A4AA9dDBf85f38f912",
+    "timelock": "0xAA28e5Bc009F436A95c6345eEe5973EA199872bC"
+  },
+  "txs": {
+    "deployMockUSDT": "0x20cf6ee6ef2da8525782b65faac9396b7729403d9722af44a8dadb79cf0cdcd2",
+    "deployMyzcoinToken": "0xa968f685e26c1d334b5333e8887084743e733620f1f840d85d93044c6a4e9b35",
+    "deploySignatureVitalHumanVerifier": "0x877957613e079c6aba0e620020080eddc202a5c125dc4d0338db19ba34cc4b89",
+    "deployMyzcoinProtocol": "0x0784ac20772a8bd95e62ea1f6e90c020a438631aa358f60711b1f6b67332cbdc",
+    "deployMyzcoinTimelock": "0x4c6630fb63eb798bef2a3afc9674a03be87e85f91b9f4532b8a6c5ace22ca4e3",
+    "token.setProtocolContract": "0xa0ebf9b0a2c5fcda5ccf36d6cde1e40b08919593dd648fe5999cb8421317faa6",
+    "verifier.setProtocolContract": "0xa01c35e41894a50fdc9dbe4c161b5e3a34ae5f10256af5a554876cf0d6d5ac09",
+    "protocol.setPauseGuardian(safe)": "0xc08547534e2c69f0c6a05525ac15759cd5c31827f82339b7ff022b4edef3a3a4",
+    "token.renounceOwnership": "0xff10b2f870d2a3ce5ca040b70922cae2ff7307190859f31e7ca02ced1a8a07eb",
+    "protocol.transferOwnership(timelock)": "0x9ffccf7a89e36a1dfb4caf57f2898049688a35f905c0d8fd0d3186c38417f1ba",
+    "verifier.transferOwnership(safe)": "0xd22ce8cd2b0caf955cd8f43fa98b071076eea559ff6f3d70e79888e87ec7b63a"
+  }
+}

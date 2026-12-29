@@ -35,7 +35,7 @@ async function main() {
     chainId: chainId.toString(),
     createdAt: Date.now(),
     meta: {
-      name: "Mincoin: rotate attestation signer",
+      name: "Myzcoin: rotate attestation signer",
       description: `SignatureVitalHumanVerifier.setAttestationSigner ${current} -> ${target}`,
       createdFromSafeAddress: record.safe,
     },

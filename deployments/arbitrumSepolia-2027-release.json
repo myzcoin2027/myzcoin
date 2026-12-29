@@ -1,24 +1,24 @@
 {
   "network": "arbitrumSepolia",
   "chainId": "421614",
-  "checkedAt": "2026-12-29T02:50:54.274Z",
+  "checkedAt": "2026-12-29T16:56:58.815Z",
   "releaseTarget": "2027-01-01T00:00:00+07:00",
   "contracts": {
-    "usdt": "0x8375cc19F684FfE3dFF6b1Ee2F36df66664f76e3",
-    "token": "0x6a27e8140367D1e514eF0cd2FC6a2630648A60aC",
-    "verifier": "0x292a9c420782a61A1467b2E98C4859D88d288125",
-    "protocol": "0x4A18801Dc91b7917B2f1e016af395A852Af7f654",
-    "timelock": "0xa04c24437D014cb7f7b19B48Db45b82397FD47d4"
+    "usdt": "0x185D7C89B7AFE1bC123dbb1D2fE916CE143F4bDC",
+    "token": "0x752F37DBF4399092db3F5C5AE8100A071bD49e25",
+    "verifier": "0xEc662EebeFa5CeE2046F24960D49565Fa2495365",
+    "protocol": "0x8ddfe0BAf8d5f65b4A67e793A4912eB083d162a1",
+    "timelock": "0x34611D9a2aF35aaADaaa5B48547Ac1Cde294b465"
   },
   "info": {
     "usdtSymbol": "USDT",
-    "launchTimeIso": "2026-12-29T02:57:40.000Z",
+    "launchTimeIso": "2026-12-29T17:00:57.000Z",
     "isLaunched": false,
-    "secondsUntilLaunch": 415,
+    "secondsUntilLaunch": 245,
     "timelockMinDelaySeconds": 300,
     "safeThreshold": 2,
     "safeOwners": "0x0009b0264Aa09Da5cf8d08DEB0e16bc491C643C5,0xdd5ae0CDe0151aBdaE05437b3684C155a52a0F59,0x81E3973d5a4f2d827C03f6E04d4929AfAb84469e",
-    "clockDriftSeconds": 9
+    "clockDriftSeconds": 6
   },
   "checks": {
     "chainIdMatch": true,

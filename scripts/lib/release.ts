@@ -13,7 +13,7 @@ const NETWORKS: Record<string, { name: string; live: boolean; mainnet: boolean }
 };
 
 /** Contracts that must never reach a live network. MockUSDT is additionally banned on mainnet. */
-const LIVE_FORBIDDEN = ["MockVitalHumanVerifier", "ChronoMinuteTokenHarness"];
+const LIVE_FORBIDDEN = ["MockVitalHumanVerifier", "MyzcoinTokenHarness"];
 
 export interface ReleaseConfig {
   chainId: bigint;
@@ -161,7 +161,7 @@ export async function deployRelease(
     log(`  ✔ ${label}`);
   };
 
-  log(`Deploying Mincoin (MIN) to ${cfg.networkName} (chainId ${cfg.chainId}) from ${deployer.address}`);
+  log(`Deploying Myzcoin (MYZ) to ${cfg.networkName} (chainId ${cfg.chainId}) from ${deployer.address}`);
 
   let usdt = cfg.usdtAddress;
   const usdtIsMock = !usdt;
@@ -173,13 +173,13 @@ export async function deployRelease(
     usdt = await (await deploy("MockUSDT", [])).getAddress();
   }
 
-  const token = await deploy("ChronoMinuteToken", [deployer.address]);
+  const token = await deploy("MyzcoinToken", [deployer.address]);
   const verifier = await deploy("SignatureVitalHumanVerifier", [
     deployer.address,
     cfg.attestationSigner,
     ethers.ZeroAddress,
   ]);
-  const protocol = await deploy("ChronoMinuteProtocol", [
+  const protocol = await deploy("MyzcoinProtocol", [
     deployer.address,
     usdt,
     await token.getAddress(),
@@ -188,12 +188,12 @@ export async function deployRelease(
     cfg.treasuryReceiver,
     cfg.launchTime,
   ]);
-  const timelock = await deploy("MincoinTimelock", [cfg.timelockMinDelay, [cfg.safe], [cfg.safe]]);
+  const timelock = await deploy("MyzcoinTimelock", [cfg.timelockMinDelay, [cfg.safe], [cfg.safe]]);
 
   const protocolAddr = await protocol.getAddress();
-  const tokenC = await ethers.getContractAt("ChronoMinuteToken", await token.getAddress());
+  const tokenC = await ethers.getContractAt("MyzcoinToken", await token.getAddress());
   const verifierC = await ethers.getContractAt("SignatureVitalHumanVerifier", await verifier.getAddress());
-  const protocolC = await ethers.getContractAt("ChronoMinuteProtocol", protocolAddr);
+  const protocolC = await ethers.getContractAt("MyzcoinProtocol", protocolAddr);
 
   await send("token.setProtocolContract", tokenC.setProtocolContract(protocolAddr));
   await send("verifier.setProtocolContract", verifierC.setProtocolContract(protocolAddr));
@@ -256,26 +256,26 @@ export async function runReleaseCheck(
   const info: Record<string, string | number | boolean> = {};
   const skipped: string[] = [];
 
-  const token = await ethers.getContractAt("ChronoMinuteToken", c.token);
-  const protocol = await ethers.getContractAt("ChronoMinuteProtocol", c.protocol);
+  const token = await ethers.getContractAt("MyzcoinToken", c.token);
+  const protocol = await ethers.getContractAt("MyzcoinProtocol", c.protocol);
   const verifier = await ethers.getContractAt("SignatureVitalHumanVerifier", c.verifier);
   const usdt = await ethers.getContractAt("MockUSDT", c.usdt);
-  const timelock = await ethers.getContractAt("MincoinTimelock", c.timelock);
+  const timelock = await ethers.getContractAt("MyzcoinTimelock", c.timelock);
 
   // Network
   checks.chainIdMatch = (await ethers.provider.getNetwork()).chainId === cfg.chainId && dep.chainId === cfg.chainId.toString();
 
   // Token identity & supply
-  checks.tokenName = (await token.name()) === "Mincoin";
-  checks.tokenSymbol = (await token.symbol()) === "MIN";
+  checks.tokenName = (await token.name()) === "Myzcoin";
+  checks.tokenSymbol = (await token.symbol()) === "MYZ";
   checks.tokenDecimals18 = (await token.decimals()) === 18n;
   checks.maxSupply = (await token.MAX_SUPPLY()) === EXPECTED_MAX_SUPPLY;
   checks.tokenBytecodeMatch =
-    (await ethers.provider.getCode(c.token)) === (await artifacts.readArtifact("ChronoMinuteToken")).deployedBytecode;
+    (await ethers.provider.getCode(c.token)) === (await artifacts.readArtifact("MyzcoinToken")).deployedBytecode;
 
   // Wiring (playbook abort criteria)
   checks.tokenWiredToProtocol = eq(await token.protocolContract(), c.protocol);
-  checks.protocolTokenMatch = eq(await protocol.chronoCoin(), c.token);
+  checks.protocolTokenMatch = eq(await protocol.myzcoinToken(), c.token);
   checks.protocolUsdtMatch = eq(await protocol.usdt(), c.usdt);
   const liveVerifier = await protocol.humanVerifier();
   checks.protocolVerifierMatch = eq(liveVerifier, c.verifier);

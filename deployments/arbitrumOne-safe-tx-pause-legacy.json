@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "chainId": "42161",
+  "createdAt": 1798537752205,
+  "meta": {
+    "name": "Pause legacy pre-rename protocol",
+    "description": "ChronoMinuteProtocol(pre-rename, token 0xd594…).pause(): superseded by the Myzcoin (MYZ) deployment. Withdrawals and transfers remain open.",
+    "createdFromSafeAddress": "0xf814ae654B2D755404883bFFC100ff727f5dA615"
+  },
+  "transactions": [
+    {
+      "to": "0x6FcE94dB100E72d3BC2C6837447780009B298b62",
+      "value": "0",
+      "data": "0x8456cb59",
+      "contractMethod": {
+        "inputs": [],
+        "name": "pause",
+        "payable": false
+      },
+      "contractInputsValues": {}
+    }
+  ]
+}
