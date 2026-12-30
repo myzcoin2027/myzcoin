@@ -18,7 +18,7 @@
 - [x] `CONFIRM_DEPLOY=arbitrumOne npx hardhat run scripts/deploy.ts --network arbitrumOne` แล้วรัน release-check และ verify บน Arbiscan — 38/38 ผ่าน, verified 4 contracts (token `0x0748B7c3…`, protocol `0x06950e69…`, verifier `0x1320a337…`, timelock `0x8375cc19…`)
 - [x] ใส่ address ใหม่ใน `frontend/src/deployments.ts`, white paper §7 และ `PROTOCOL_CONTRACT` ใน `backend/.env`
 - [x] Safe ทำ batch `deployments/arbitrumOne-safe-tx-pause-legacy.json` แล้ว (protocol ชุดเดิม `paused() == true`)
-- [x] World ID Developer Portal: เปลี่ยนชื่อ app เป็น Myzcoin และสร้าง action `myzcoin-activate`
+- [x] ~~World ID~~ เลิกใช้แล้ว (ต้องสแกนม่านตาด้วย Orb) — backend ผูก 1 การ activate ต่อ 1 wallet (`IDENTITY_PROVIDER=wallet`) + ตรวจชีพจรด้วยกล้อง
 
 ## Hosting บน AWS (ap-south-1) — สถานะ
 
@@ -32,11 +32,10 @@
       ดึง release + secrets จาก SSM, ทำ KMS sign probe, แล้ว restart systemd `myzcoin-backend`
 - [x] backend ปฏิเสธทุก request ที่ไม่มี header `X-Origin-Verify` ที่ถูกต้อง (`ORIGIN_VERIFY_SECRET` = SSM `/myzcoin/ORIGIN_SECRET`)
 - [x] ย้ายจาก ALB + ECS Fargate (~$45/เดือน) มา EC2 (~$11/เดือน); `infra/aws/teardown-fargate.sh` ลบ ECS, ALB, ECR, log group และ execution role
-- [x] `WORLD_ID_RP_SIGNING_KEY` (private key) อยู่ใน SSM; `/health` ok และลายเซ็น `rp_context` กู้ได้เป็น RP signer `0xbd32…231b` ตรงกับ portal
-- [ ] ทดสอบ World App proof จริง + กล้องจริงบนมือถือ ที่ URL ข้างบน
+- [x] เอา World ID ออก: deploy.sh ตั้ง `IDENTITY_PROVIDER=wallet`, ลบ `WORLD_ID_*` จาก public env และลบ SSM `/myzcoin/WORLD_ID_RP_SIGNING_KEY`
+- [ ] ทดสอบกล้องจริงบนมือถือ (ปุ่ม "Test camera pulse check") ที่ URL ข้างบน
 - Deploy ใหม่หลังแก้โค้ด: `bash infra/aws/bundle.sh` → อัปโหลด `~/Downloads/myzcoin-deploy.tgz` ขึ้น CloudShell → `tar xzf myzcoin-deploy.tgz && bash myzcoin-deploy/deploy.sh`
 - ดู log / เข้าเครื่อง (ไม่มี SSH): `aws ssm start-session --target <INSTANCE_ID>` แล้ว `sudo journalctl -u myzcoin-backend -n 100`
-- เปลี่ยน RP key: `bash myzcoin-deploy/set-rp-key.sh` (prompt แบบซ่อน → SSM → รัน update บน instance)
 
 ## ภาพรวม timeline
 
@@ -102,11 +101,10 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 
 ## ขั้น 5 — Backend และ Frontend
 
-**5.1 World ID** (https://developer.world.org)
-- [x] สร้าง app แล้วเปิด World ID 4.0 จด `app_id`, `rp_id` และเก็บ `signing_key` เป็นความลับ
-- [x] ไม่ต้องใช้ Orb: backend รับ credential `proof_of_human` (Orb), `passport` (NFC) หรือ `selfie`
-      (ตั้งด้วย `WORLD_ID_CREDENTIALS`; ค่าเริ่มต้นคือทั้ง 3 แบบ) และ action `myzcoin-selftest` ไว้ทดสอบก่อน launch
-- [ ] สร้าง action ชื่อ `myzcoin-activate` ใน environment production
+**5.1 Identity**
+- [x] ไม่ใช้ World ID / Orb / passport / KYC: `IDENTITY_PROVIDER=wallet` → `humanId` = salted hash ของ wallet address
+      (1 wallet activate ได้ครั้งเดียว) + ตรวจชีพจรด้วยกล้อง 20 วินาที
+- ข้อจำกัด: ไม่กัน Sybil คนเดียวเปิดหลาย wallet ได้ (wallet ละ 1 USDT) ตรวจชีพจรฝั่ง client ปลอมได้ (ดู white paper §8)
 
 **5.2 Attestation signer ใน AWS KMS**
 - [ ] สร้าง KMS key แบบ Asymmetric, KeySpec `ECC_SECG_P256K1`, KeyUsage `SIGN_VERIFY`
@@ -119,18 +117,18 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 
 **5.3 Backend** (`backend/`, Docker image + Redis)
 - [ ] คัดลอก `backend/.env.example` เป็น `backend/.env` ใน secret manager ของ host แล้วกรอก:
-      `HUMAN_ID_SALT` (ค่าเดียวกับ `.env.release`), `KMS_KEY_ID`, `AWS_REGION`, `WORLD_ID_*`, `REDIS_URL`,
+      `HUMAN_ID_SALT` (ค่าเดียวกับ `.env.release`), `KMS_KEY_ID`, `AWS_REGION`, `IDENTITY_PROVIDER=wallet`, `REDIS_URL`,
       `CORS_ORIGINS=<โดเมนเว็บ>`, `TRUST_PROXY=1`
 - [ ] Deploy: `docker compose up -d` (หรือ build `backend/Dockerfile` บน host ที่ใช้)
-- [ ] `curl https://<api>/health` ต้องได้ `ok:true`, `chainId:42161`, `identityProvider:"worldid"`,
+- [ ] `curl https://<api>/health` ต้องได้ `ok:true`, `chainId:42161`, `identityProvider:"wallet"`,
       และ `attestationSigner` ตรงกับ on-chain
-- [ ] backend จะไม่ยอมเริ่มบน Arbitrum One ถ้าไม่มี Redis, CORS, World ID production หรือใช้ private key แทน KMS
+- [ ] backend จะไม่ยอมเริ่มบน Arbitrum One ถ้าไม่มี Redis, CORS, ใช้ `IDENTITY_PROVIDER=dev` หรือใช้ private key แทน KMS
       (ยกเว้นตั้ง `ALLOW_LOCAL_SIGNER=true` ชั่วคราว)
 
 **5.4 Frontend** (`frontend/`, static site)
 - [ ] `VITE_NETWORK=arbitrumOne VITE_BACKEND_URL=https://<api> npm run build` แล้วอัปโหลด `frontend/dist/`
       ขึ้น static hosting (Cloudflare Pages / Vercel / Netlify) ที่มี HTTPS (กล้องใช้ได้เฉพาะ HTTPS)
-- [ ] ทดสอบด้วยกระเป๋าจริง 1 ใบหลัง 00:00: World ID → ตรวจชีพจร → approve 1 USDT → activate → mint 60 MYZ
+- [ ] ทดสอบด้วยกระเป๋าจริง 1 ใบหลัง 00:00: ตรวจชีพจร → approve 1 USDT → activate → mint 60 MYZ
 
 - [ ] ใส่ address จริงในตารางของ white paper (§7)
 - [ ] Freeze code ตั้งแต่ตอนนี้ ห้ามแก้อะไรอีก

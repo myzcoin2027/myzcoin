@@ -6,7 +6,7 @@
 
 ## Abstract
 
-Myzcoin (`MYZ`) is a token whose issuance is tied to the passage of human time. Each verified human can mint
+Myzcoin (`MYZ`) is a token whose issuance is tied to the passage of human time. Each activated wallet can mint
 **1 MYZ for every minute** that passes, and no one can mint faster than time itself. The total supply is fixed at
 the number of minutes in a 60-year human lifespan, multiplied by 1% of the world's population:
 
@@ -29,7 +29,7 @@ issuance speed. A participant who joins later mints at exactly the same rate as 
 | Name / Symbol | Myzcoin / `MYZ` |
 | Decimals | 18 (`1 MYZ = 10^18` base units) |
 | Max supply | 2,617,488,000,000,000 MYZ (hard-coded constant) |
-| Pre-mine / team allocation | **None.** Every MYZ in existence is minted from time by a verified human |
+| Pre-mine / team allocation | **None.** Every MYZ in existence is minted from time by an activated wallet |
 | Minting authority | Only the `MyzcoinProtocol` contract, wired once and permanently |
 | Token ownership | **Renounced** at deployment. No one can change the token after launch |
 
@@ -38,8 +38,7 @@ who lives it. The *z* is an *N* rotated 90° clockwise, like the hand of a clock
 
 ## 3. Issuance rules
 
-1. **Activation.** A wallet is activated once by proving it belongs to a unique living human (§4) and paying
-   **1 USDT**.
+1. **Activation.** A wallet is activated once by passing a camera pulse check (§4) and paying **1 USDT**.
 2. **First mint.** After activation, the wallet may mint up to **60 MYZ** immediately: one hour of time.
 3. **Ongoing mint.** After the first mint, **1 MYZ accrues per full minute** since the wallet's last mint.
 4. **No rollover.** Every mint resets the clock. If you mint less than the amount accrued, the remainder is
@@ -51,32 +50,30 @@ who lives it. The *z* is an *N* rotated 90° clockwise, like the hand of a clock
 MYZ can be deposited into the protocol pool at most **1 MYZ per minute** (the same time ceiling, non-rollover).
 Withdrawals and ordinary transfers have **no cooldown**.
 
-## 4. Proof of living human
+## 4. Liveness check and attestation
 
-To stop bots and Sybil attacks (one person running many wallets), activation requires a signed attestation from
-the Myzcoin attestation service:
+Myzcoin does not use any third-party identity (no World ID, no Orb, no passport, no KYC). Activation requires a
+signed attestation from the Myzcoin attestation service:
 
 1. **Challenge:** The wallet requests a single-use 128-bit challenge bound to the wallet address, the chain ID and
    the protocol contract.
-2. **Unique human (World ID):** The user proves they are a unique human with a World ID 4.0 uniqueness proof,
-   with a user-presence check in World App. No Orb is required: any one of an Orb-verified *proof of human*, an
-   NFC passport scan or a selfie check is accepted. The proof is bound to the wallet address (the proof signal), and only
-   4.0 proofs are accepted, so one person always yields the same identifier for Myzcoin. The service never learns
-   who the person is, only a zero-knowledge nullifier that is unique per person and per app action.
-3. **Vital-signal capture:** The browser reads the user's pulse for 20 seconds from tiny skin-colour changes in the
+2. **Vital-signal capture:** The browser reads the user's pulse for 20 seconds from tiny skin-colour changes in the
    front camera (remote photoplethysmography). Video never leaves the device; only a heart-rate series is sent.
-   The service checks timing and physiological variance to reject synthetic or replayed data. This is a liveness
-   layer on top of World ID, not the source of uniqueness.
-4. **Attestation:** The service derives a salted, deterministic `humanId` from the World ID nullifier and signs:
+   The service checks timing and physiological variance to reject obviously synthetic or replayed data.
+3. **Attestation:** The service derives a salted, deterministic `humanId` from the wallet address and signs:
    `keccak256(abi.encode(user, humanId, nonce, deadline, chainId, protocolContract))` with the EIP-191 prefix.
    The signing key is held in a hardware-backed key management service.
-5. **On-chain verification:** `SignatureVitalHumanVerifier` accepts the proof only if the signature is from the
+4. **On-chain verification:** `SignatureVitalHumanVerifier` accepts the proof only if the signature is from the
    published attestation signer, the deadline has not passed, the nonce is unused, and the proof was issued for
    this wallet, this chain and this protocol.
-6. **Sybil resistance:** Each `humanId` can activate **one wallet only, ever**.
+5. **One activation per wallet:** Each `humanId` can activate one wallet only, ever.
 
-**Privacy.** Raw vital signals and camera frames are not stored, and nothing about them goes on-chain. Only the
-salted `humanId` hash is recorded. It cannot be linked to a World ID or a person without the secret salt.
+**This is not proof of a unique human.** Nothing stops one person from activating several wallets: each extra
+wallet costs 1 USDT, a fresh pulse check and a new wallet, and then mints at the same 1 MYZ per minute. The pulse
+check is a liveness heuristic computed in the browser, so a determined attacker can spoof it.
+
+**Privacy.** No name, document or biometric template is collected. Raw vital signals and camera frames are not
+stored, and nothing about them goes on-chain. Only the salted `humanId` hash is recorded.
 
 ## 5. Activation fee
 
@@ -136,10 +133,8 @@ superseded and will be paused by the Safe before launch. Only the addresses in t
 - **Attestation is centralized.** Human verification depends on the attestation service and its signing key.
   A compromised or misbehaving service could admit fake humans. The impact is bounded because each fake identity
   still pays 1 USDT and mints at 1 MYZ per minute. The Safe can rotate the signer immediately.
-- **Uniqueness depends on World ID.** One-human-one-wallet is only as strong as the World ID credential used. A
-  passport scan or selfie check is weaker than an Orb verification, and a person holding several credentials (for
-  example Orb and passport, or two passports) may be able to activate more than one wallet. Users without any World ID
-  credential cannot activate.
+- **No Sybil resistance.** There is no proof of a unique human. One person can run many wallets, each paying
+  1 USDT and minting 1 MYZ per minute, so supply growth is bounded by fees and time, not by population.
 - **Liveness heuristics are not identity proofs.** The camera pulse check raises the cost of automation, but it
   cannot guarantee that a determined attacker is stopped.
 - **Sequencer time.** On Arbitrum, `block.timestamp` is set by the sequencer within protocol bounds. Small

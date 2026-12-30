@@ -42,22 +42,24 @@ ENVF=$HERE/backend.env
 envval() { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$//; s/^[[:space:]]+|[[:space:]]+$//g'; }
 if [ -f "$ENVF" ]; then
   log "storing secrets in SSM ($SSM_PREFIX/*) and public config in $PUBLIC_ENV"
-  for k in HUMAN_ID_SALT WORLD_ID_RP_SIGNING_KEY; do
+  for k in HUMAN_ID_SALT; do
     v=$(envval $k); [ -n "$v" ] || die "$k is empty in backend.env"
     aws ssm put-parameter --name "$SSM_PREFIX/$k" --type SecureString --value "$v" --overwrite >/dev/null
     unset v
   done
   : > "$PUBLIC_ENV"
-  for k in CHAIN_ID PROTOCOL_CONTRACT KMS_KEY_ID WORLD_ID_APP_ID WORLD_ID_RP_ID WORLD_ID_ACTION WORLD_ID_TEST_ACTION WORLD_ID_CREDENTIALS WORLD_ID_ENVIRONMENT \
-           IDENTITY_PROVIDER VITAL_CHECK CHALLENGE_TTL_SECONDS PROOF_TTL_SECONDS RATE_LIMIT_PER_MINUTE; do
+  for k in CHAIN_ID PROTOCOL_CONTRACT KMS_KEY_ID IDENTITY_PROVIDER VITAL_CHECK CHALLENGE_TTL_SECONDS PROOF_TTL_SECONDS RATE_LIMIT_PER_MINUTE; do
     v=$(envval $k); [ -n "$v" ] && echo "$k=$v" >> "$PUBLIC_ENV"
   done
   rm -f "$ENVF"
 fi
 grep -q "^PROTOCOL_CONTRACT=0x" "$PUBLIC_ENV" || die "no backend config: include backend.env in the bundle on the first run"
+# World ID was removed: drop its settings and bind each activation to the wallet.
+sed -i '/^WORLD_ID_/d; /^IDENTITY_PROVIDER=/d' "$PUBLIC_ENV"
+echo "IDENTITY_PROVIDER=wallet" >> "$PUBLIC_ENV"
 [ -n "${ORIGIN_SECRET:-}" ] || save ORIGIN_SECRET "$(openssl rand -hex 24)"
 aws ssm put-parameter --name "$SSM_PREFIX/ORIGIN_SECRET" --type SecureString --value "$ORIGIN_SECRET" --overwrite >/dev/null
-for k in HUMAN_ID_SALT WORLD_ID_RP_SIGNING_KEY; do
+for k in HUMAN_ID_SALT; do
   aws ssm get-parameter --name "$SSM_PREFIX/$k" --query Parameter.Name --output text >/dev/null || die "SSM $SSM_PREFIX/$k missing"
 done
 
@@ -178,6 +180,7 @@ run_on_instance() {  # $1 = shell command; prints output, fails on non-zero exit
 log "running update.sh on the instance (first run installs Node + Redis: ~3 min)"
 run_on_instance "aws s3 cp --only-show-errors s3://$ART/update.sh /usr/local/sbin/myzcoin-update && chmod 700 /usr/local/sbin/myzcoin-update && /usr/local/sbin/myzcoin-update $ART" \
   || die "update.sh failed on $INSTANCE"
+aws ssm delete-parameter --name "$SSM_PREFIX/WORLD_ID_RP_SIGNING_KEY" >/dev/null 2>&1 || true
 
 # ---------- 7. Web bucket + CloudFront (API origin -> instance :8787) ----------
 BUCKET=$NAME-web-$ACCOUNT-$REGION

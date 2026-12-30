@@ -56,12 +56,12 @@ chown -R root:root "$REL"; chmod -R a+rX,go-w "$REL"
 
 umask 077
 aws s3 cp --only-show-errors "s3://$ART/backend-public.env" $ETC/backend.env.new
-aws ssm get-parameters --with-decryption --names /myzcoin/HUMAN_ID_SALT /myzcoin/WORLD_ID_RP_SIGNING_KEY /myzcoin/ORIGIN_SECRET \
+aws ssm get-parameters --with-decryption --names /myzcoin/HUMAN_ID_SALT /myzcoin/ORIGIN_SECRET \
   --query 'Parameters[].[Name,Value]' --output text | while IFS=$'\t' read -r name value; do
   key=${name#/myzcoin/}; [ "$key" = ORIGIN_SECRET ] && key=ORIGIN_VERIFY_SECRET
   echo "$key=$value"
 done >> $ETC/backend.env.new
-for k in HUMAN_ID_SALT WORLD_ID_RP_SIGNING_KEY ORIGIN_VERIFY_SECRET; do
+for k in HUMAN_ID_SALT ORIGIN_VERIFY_SECRET; do
   grep -q "^$k=." $ETC/backend.env.new || { rm -f $ETC/backend.env.new; echo "SSM secret for $k missing" >&2; exit 1; }
 done
 mv $ETC/backend.env.new $ETC/backend.env

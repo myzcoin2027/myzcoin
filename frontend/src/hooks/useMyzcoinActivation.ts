@@ -29,13 +29,13 @@ export interface UseMyzcoinActivationOptions {
   provider: BrowserProvider | null;
   account: string | null;
   config: MyzcoinConfig;
-  /** Proves a unique human for this challenge (World ID bound to the wallet; dev subject id on test backends). */
+  /** Identity fields for /auth/attest (none for the wallet-bound backend; a dev subject id on test backends). */
   verifyIdentity: (challenge: Challenge) => Promise<IdentityEvidence>;
   /** Capture vital samples AFTER the challenge is issued (samples must fall inside the challenge window). */
   collectVitalSamples: (challenge: Challenge) => Promise<VitalSample[]>;
 }
 
-/** /auth/challenge -> World ID -> vital capture -> /auth/attest -> exact 1 USDT approve -> activateWallet(proof) */
+/** /auth/challenge -> vital capture -> /auth/attest -> exact 1 USDT approve -> activateWallet(proof) */
 export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
   const { provider, account, config, collectVitalSamples, verifyIdentity } = opts;
   const [step, setStep] = useState<ActivationStep>("idle");

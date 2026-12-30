@@ -1,6 +1,6 @@
 /**
  * Remote photoplethysmography (rPPG): estimates heart rate from tiny skin-colour changes in a camera feed.
- * This is a liveness heuristic layered on top of World ID, not a uniqueness guarantee.
+ * This is a liveness heuristic computed on the client; it is not a uniqueness guarantee and can be spoofed.
  */
 import type { VitalSample } from "./backend";
 

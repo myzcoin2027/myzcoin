@@ -9,7 +9,7 @@ TMP=$(mktemp -d); B=$TMP/myzcoin-deploy
 trap 'rm -rf "$TMP"' EXIT
 (cd "$ROOT/frontend" && VITE_NETWORK=arbitrumOne VITE_BACKEND_URL=/ npm run build --silent >/dev/null)
 mkdir -p "$B/backend" "$B/web" "$B/instance"
-cp "$ROOT/infra/aws/"{deploy.sh,set-rp-key.sh,teardown-fargate.sh} "$B/"
+cp "$ROOT/infra/aws/"{deploy.sh,teardown-fargate.sh} "$B/"
 cp "$ROOT/infra/aws/instance/update.sh" "$B/instance/"
 cp -R "$ROOT/backend/"{package.json,package-lock.json,tsconfig.json,src,scripts} "$B/backend/"
 cp -R "$ROOT/frontend/dist/." "$B/web/"

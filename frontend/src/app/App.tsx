@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Contract, JsonRpcProvider } from "ethers";
-import { CredentialRequest, IDKitRequestWidget, any, type IDKitResult } from "@worldcoin/idkit";
 import { LAUNCH_TIME, TOKEN_NAME, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { useWallet } from "../hooks/useWallet";
 import { MyzcoinPanel } from "../components/MyzcoinPanel";
@@ -9,14 +8,7 @@ import { SelfTestPanel } from "../components/SelfTestPanel";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { captureVitalSamples } from "../lib/rppg";
 import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
-import type { Challenge, IdentityContext, IdentityEvidence, VitalSample } from "../lib/backend";
-
-type WorldIdContext = Extract<IdentityContext, { provider: "worldid" }>;
-interface PendingWorldId {
-  ctx: WorldIdContext;
-  resolve: (e: IdentityEvidence) => void;
-  reject: (err: Error) => void;
-}
+import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
 function useNow(ms = 1000) {
   const [now, setNow] = useState(() => Date.now());
@@ -68,26 +60,11 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const countdown = launchCountdown(now, launchTime);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [vitals, setVitals] = useState<{ elapsedMs: number; bpm: number | null } | null>(null);
-  const [worldId, setWorldId] = useState<PendingWorldId | null>(null);
-  const settled = useRef(false);
   const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
 
   const verifyIdentity = useCallback(async (challenge: Challenge): Promise<IdentityEvidence> => {
-    const ctx = challenge.identity;
-    if (ctx.provider === "dev") return { subjectId: devSubjectId() };
-    if (ctx.signal.toLowerCase() !== challenge.walletAddress.toLowerCase()) {
-      throw new Error("Identity request is not bound to this wallet.");
-    }
-    settled.current = false;
-    return new Promise<IdentityEvidence>((resolve, reject) => setWorldId({ ctx, resolve, reject }));
+    return challenge.identity.provider === "dev" ? { subjectId: devSubjectId() } : {};
   }, []);
-
-  const finishWorldId = (fn: (p: PendingWorldId) => void) => {
-    if (!worldId || settled.current) return;
-    settled.current = true;
-    fn(worldId);
-    setWorldId(null);
-  };
 
   const collectVitalSamples = useCallback(async (): Promise<VitalSample[]> => {
     if (!videoRef.current) throw new Error("Camera view is not ready.");
@@ -123,7 +100,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
         <h1>
           {TOKEN_NAME} <span className="muted">({TOKEN_SYMBOL})</span>
         </h1>
-        <p className="tagline">1 minute of life = 1 {TOKEN_SYMBOL}. One human, one wallet.</p>
+        <p className="tagline">1 minute of life = 1 {TOKEN_SYMBOL}.</p>
         <p className="muted">
           {config.chainName}
           {config.testnet && " · TESTNET"}
@@ -210,26 +187,6 @@ export function App({ config }: { config: MyzcoinConfig }) {
           </p>
         )}
       </section>
-
-      {worldId && (
-        <IDKitRequestWidget
-          open
-          onOpenChange={(open) => {
-            if (!open) finishWorldId((p) => p.reject(new Error("World ID verification was cancelled.")));
-          }}
-          app_id={worldId.ctx.app_id}
-          action={worldId.ctx.action}
-          rp_context={worldId.ctx.rp_context}
-          environment={worldId.ctx.environment}
-          allow_legacy_proofs={false}
-          require_user_presence
-          constraints={any(
-            ...(worldId.ctx.credentials ?? ["proof_of_human"]).map((c) => CredentialRequest(c, { signal: worldId.ctx.signal })),
-          )}
-          onSuccess={(result: IDKitResult) => finishWorldId((p) => p.resolve({ worldId: result }))}
-          onError={(code) => finishWorldId((p) => p.reject(new Error(`World ID error: ${code}`)))}
-        />
-      )}
 
       <footer>
         <p>

@@ -11,7 +11,6 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@worldcoin/idkit": "^4.7.0",
     "ethers": "^6.18.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -7,7 +7,7 @@ import { InMemoryChallengeStore, RedisChallengeStore, type ChallengeStore } from
 import { VitalSignalEngine } from "./vitalSignalEngine";
 import { ProofSigner, deriveHumanId } from "./proofSigner";
 import { RateLimiter, RedisRateLimiter, type Limiter } from "./rateLimiter";
-import { DevSubjectVerifier, WorldIdVerifier, type IdentityVerifier } from "./identity";
+import { DevSubjectVerifier, WalletVerifier, type IdentityVerifier } from "./identity";
 import { KmsMessageSigner } from "./kmsSigner";
 import { connectRedis } from "./redis";
 import type { AttestationProof, Challenge, MessageSigner } from "./types";
@@ -18,8 +18,6 @@ export interface AppDeps {
   store?: ChallengeStore;
   engine?: VitalSignalEngine;
   identity?: IdentityVerifier;
-  /** Verifier for /auth/self-test/* (defaults from config; undefined disables self-test). */
-  selfTestIdentity?: IdentityVerifier;
   limiters?: { ip: Limiter; wallet: Limiter };
   /** Extra readiness probe (e.g. Redis ping) reported by /health. */
   ready?: () => Promise<boolean>;
@@ -27,15 +25,7 @@ export interface AppDeps {
 }
 
 export function identityFromConfig(config: Config): IdentityVerifier {
-  return config.identity.provider === "worldid"
-    ? new WorldIdVerifier(config.identity.worldId)
-    : new DevSubjectVerifier();
-}
-
-/** Verifier for the no-proof self-test endpoints, or undefined when self-test is disabled. */
-export function selfTestIdentityFromConfig(config: Config): IdentityVerifier | undefined {
-  if (config.identity.provider === "dev") return new DevSubjectVerifier();
-  return config.selfTestAction ? new WorldIdVerifier({ ...config.identity.worldId, action: config.selfTestAction }) : undefined;
+  return config.identity.provider === "wallet" ? new WalletVerifier() : new DevSubjectVerifier();
 }
 
 class HttpError extends Error {
@@ -62,7 +52,6 @@ export function createApp(deps: AppDeps) {
   const engine = deps.engine ?? new VitalSignalEngine();
   const proofSigner = new ProofSigner(signer, config.chainId, config.protocolContract);
   const identity = deps.identity ?? identityFromConfig(config);
-  const selfTestIdentity = deps.selfTestIdentity ?? selfTestIdentityFromConfig(config);
   const ipLimiter = deps.limiters?.ip ?? new RateLimiter(config.rateLimitPerMinute, 60_000, now);
   const walletLimiter = deps.limiters?.wallet ?? new RateLimiter(config.rateLimitPerMinute, 60_000, now);
 
@@ -91,8 +80,7 @@ export function createApp(deps: AppDeps) {
     });
   }
   app.use(cors(config.corsOrigins.length ? { origin: config.corsOrigins } : undefined));
-  // World ID 3.0-era payloads can carry ~390 KB ProveKit proofs; keep headroom even though only 4.0 is accepted.
-  app.use(express.json({ limit: "512kb" }));
+  app.use(express.json({ limit: "256kb" }));
 
   app.get("/health", async (_req, res) => {
     const ready = deps.ready ? await deps.ready().catch(() => false) : true;
@@ -103,7 +91,7 @@ export function createApp(deps: AppDeps) {
       attestationSigner: await proofSigner.address(),
       identityProvider: identity.kind,
       vitalCheck: config.vitalCheck,
-      selfTest: Boolean(selfTestIdentity),
+      selfTest: true,
     });
   });
 
@@ -151,7 +139,7 @@ export function createApp(deps: AppDeps) {
     }
 
     const challenge = await issueChallenge(walletAddress);
-    // `identity` carries what the client needs to start identity verification (World ID RP context bound to the wallet).
+    // `identity` tells the client which identity provider the backend uses ("wallet"; "dev" on testnets).
     res.status(201).json({ ...challenge, identity: await identity.requestContext(walletAddress) });
   });
 
@@ -193,23 +181,21 @@ export function createApp(deps: AppDeps) {
     res.json(body);
   });
 
-  // Pre-launch rehearsal: same World ID + camera flow, but a separate World ID action and no signed proof.
+  // Pre-launch rehearsal: same camera pulse check as activation, but no signed proof and nothing on-chain.
   app.post("/auth/self-test/challenge", async (req, res) => {
-    if (!selfTestIdentity) throw new HttpError(404, "self_test_disabled");
     const walletAddress = parseWallet(req.body?.walletAddress);
     await enforceRateLimit(req, walletAddress);
     const challenge = await issueChallenge(walletAddress, "self-test");
-    res.status(201).json({ ...challenge, identity: await selfTestIdentity.requestContext(walletAddress) });
+    res.status(201).json({ ...challenge, identity: await identity.requestContext(walletAddress) });
   });
 
   app.post("/auth/self-test/attest", async (req, res) => {
-    if (!selfTestIdentity) throw new HttpError(404, "self_test_disabled");
     const walletAddress = parseWallet(req.body?.walletAddress);
     await enforceRateLimit(req, walletAddress);
     const challenge = await consumeChallenge(req.body, walletAddress);
     if (challenge.purpose !== "self-test") throw new HttpError(400, "invalid_or_expired_challenge");
     const vital = engine.check(req.body?.samples, challenge.issuedAtMs, now());
-    const who = await selfTestIdentity.verify(walletAddress, req.body);
+    const who = await identity.verify(walletAddress, req.body);
     res.json({
       ok: vital.ok && who.ok,
       vital: vital.ok ? { ok: true } : { ok: false, reason: vital.reason },

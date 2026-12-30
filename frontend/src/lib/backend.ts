@@ -10,22 +10,11 @@ export interface Challenge {
   identity: IdentityContext;
 }
 
-export type IdentityContext =
-  | {
-      provider: "worldid";
-      app_id: `app_${string}`;
-      action: string;
-      environment: "production" | "staging";
-      /** The wallet address; the proof must be bound to it. */
-      signal: string;
-      /** Accepted World ID credentials, most preferred first (Orb, NFC passport, selfie). */
-      credentials?: Array<"proof_of_human" | "passport" | "selfie">;
-      rp_context: { rp_id: string; nonce: string; created_at: number; expires_at: number; signature: string };
-    }
-  | { provider: "dev" };
+/** The backend binds each activation to the wallet itself ("wallet"); testnet backends may use "dev". */
+export type IdentityContext = { provider: "wallet" } | { provider: "dev" };
 
-/** Identity evidence sent to /auth/attest: a World ID result, or a subject id on dev backends. */
-export type IdentityEvidence = { worldId: unknown } | { subjectId: string };
+/** Extra identity fields sent to /auth/attest: nothing for "wallet", a subject id on dev backends. */
+export type IdentityEvidence = { subjectId?: string };
 
 export interface VitalSample {
   t: number;
@@ -67,7 +56,7 @@ export interface SelfTestResult {
   identity: { ok: boolean; reason?: string };
 }
 
-/** Pre-launch rehearsal: separate World ID action, nothing is signed or sent on-chain. */
+/** Pre-launch rehearsal of the camera pulse check: nothing is signed or sent on-chain. */
 export const requestSelfTestChallenge = (backendUrl: string, walletAddress: string) =>
   post<Challenge>(`${backendUrl}/auth/self-test/challenge`, { walletAddress });
 

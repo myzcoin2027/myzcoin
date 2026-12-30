@@ -1,10 +1,9 @@
 import { ethers } from "ethers";
-import { WORLD_ID_CREDENTIALS, type WorldIdConfig, type WorldIdCredential } from "./identity";
 
 export const ARBITRUM_ONE_CHAIN_ID = 42161;
 
 export type SignerConfig = { kind: "kms"; keyId: string; region?: string } | { kind: "local"; privateKey: string };
-export type IdentityConfig = { provider: "worldid"; worldId: WorldIdConfig } | { provider: "dev" };
+export type IdentityConfig = { provider: "wallet" } | { provider: "dev" };
 
 export interface Config {
   port: number;
@@ -24,11 +23,6 @@ export interface Config {
   trustProxy: number;
   /** When set, every request must carry `X-Origin-Verify: <secret>` (added by CloudFront), else 403. */
   originSecret?: string;
-  /**
-   * Separate World ID action (unlimited verifications in the Developer Portal) for the no-proof self-test
-   * endpoints, so rehearsing never consumes a human's one-time WORLD_ID_ACTION verification.
-   */
-  selfTestAction?: string;
 }
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
@@ -72,45 +66,9 @@ function loadSigner(env: NodeJS.ProcessEnv, mainnet: boolean): SignerConfig {
 }
 
 function loadIdentity(env: NodeJS.ProcessEnv, mainnet: boolean): IdentityConfig {
-  const provider = oneOf(env, "IDENTITY_PROVIDER", ["worldid", "dev"] as const, "worldid");
-  if (provider === "dev") {
-    if (mainnet) throw new Error("IDENTITY_PROVIDER=dev is not allowed on Arbitrum One");
-    return { provider };
-  }
-  const signingKey = required(env, "WORLD_ID_RP_SIGNING_KEY");
-  const signingKeyHex = signingKey.startsWith("0x") ? signingKey : `0x${signingKey}`;
-  if (ethers.isHexString(signingKeyHex, 20)) {
-    throw new Error("WORLD_ID_RP_SIGNING_KEY looks like an address; use the RP signer private key (32 bytes) from the World Developer Portal");
-  }
-  if (!ethers.isHexString(signingKeyHex, 32)) throw new Error("WORLD_ID_RP_SIGNING_KEY must be a 32-byte hex string");
-  const environment = oneOf(env, "WORLD_ID_ENVIRONMENT", ["production", "staging"] as const, "production");
-  if (mainnet && environment !== "production") throw new Error("Arbitrum One requires WORLD_ID_ENVIRONMENT=production");
-  const appId = required(env, "WORLD_ID_APP_ID");
-  const rpId = required(env, "WORLD_ID_RP_ID");
-  if (!appId.startsWith("app_")) throw new Error("WORLD_ID_APP_ID must start with app_");
-  if (!rpId.startsWith("rp_")) throw new Error("WORLD_ID_RP_ID must start with rp_");
-  const credentials = (env.WORLD_ID_CREDENTIALS?.trim() || WORLD_ID_CREDENTIALS.join(","))
-    .split(",")
-    .map((c) => c.trim())
-    .filter(Boolean);
-  for (const c of credentials) {
-    if (!(WORLD_ID_CREDENTIALS as readonly string[]).includes(c)) {
-      throw new Error(`WORLD_ID_CREDENTIALS: unsupported credential "${c}" (allowed: ${WORLD_ID_CREDENTIALS.join(", ")})`);
-    }
-  }
-  if (credentials.length === 0) throw new Error("WORLD_ID_CREDENTIALS must list at least one credential");
-  return {
-    provider,
-    worldId: {
-      credentials: [...new Set(credentials)] as WorldIdCredential[],
-      appId,
-      rpId,
-      action: env.WORLD_ID_ACTION?.trim() || "myzcoin-activate",
-      signingKey,
-      environment,
-      verifyBaseUrl: (env.WORLD_ID_VERIFY_BASE_URL?.trim() || "https://developer.world.org").replace(/\/$/, ""),
-    },
-  };
+  const provider = oneOf(env, "IDENTITY_PROVIDER", ["wallet", "dev"] as const, "wallet");
+  if (provider === "dev" && mainnet) throw new Error("IDENTITY_PROVIDER=dev is not allowed on Arbitrum One");
+  return { provider };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -137,10 +95,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   const originSecret = env.ORIGIN_VERIFY_SECRET?.trim() || undefined;
   const identity = loadIdentity(env, mainnet);
-  const selfTestAction = env.WORLD_ID_TEST_ACTION?.trim() || undefined;
-  if (selfTestAction && identity.provider === "worldid" && selfTestAction === identity.worldId.action) {
-    throw new Error("WORLD_ID_TEST_ACTION must differ from WORLD_ID_ACTION");
-  }
   if (originSecret && originSecret.length < 16) throw new Error("ORIGIN_VERIFY_SECRET must be at least 16 characters");
 
   return {
@@ -158,6 +112,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     redisUrl,
     trustProxy: nonNegativeInt(env, "TRUST_PROXY", 0),
     originSecret,
-    selfTestAction,
   };
 }
