@@ -165,6 +165,31 @@ test("rate limits per IP/wallet", async () => {
   assert.equal((await post("/auth/challenge", { walletAddress: wallet })).status, 201);
 });
 
+test("self-test runs the human checks without issuing a proof, and its challenges are not interchangeable", async () => {
+  const issuedAt = clock;
+  const ch = await post("/auth/self-test/challenge", { walletAddress: wallet });
+  assert.equal(ch.status, 201);
+  assert.equal(ch.body.purpose, "self-test");
+  clock = issuedAt + 20_000;
+  const ok = await post("/auth/self-test/attest", {
+    challengeId: ch.body.challengeId, walletAddress: wallet, subjectId: "alice", samples: humanSamples(issuedAt + 1_000),
+  });
+  assert.deepEqual(ok, { status: 200, body: { ok: true, vital: { ok: true }, identity: { ok: true } } });
+
+  const bad = await post("/auth/self-test/challenge", { walletAddress: wallet });
+  const failed = await post("/auth/self-test/attest", { challengeId: bad.body.challengeId, walletAddress: wallet, subjectId: "alice", samples: [] });
+  assert.equal(failed.body.ok, false);
+  assert.equal(failed.body.vital.ok, false);
+
+  const testCh = await post("/auth/self-test/challenge", { walletAddress: wallet });
+  const reused = await post("/auth/attest", { challengeId: testCh.body.challengeId, walletAddress: wallet, subjectId: "alice", samples: humanSamples(clock) });
+  assert.deepEqual(reused, { status: 400, body: { error: "invalid_or_expired_challenge" } });
+
+  const realCh = await post("/auth/challenge", { walletAddress: wallet });
+  const cross = await post("/auth/self-test/attest", { challengeId: realCh.body.challengeId, walletAddress: wallet, subjectId: "alice", samples: [] });
+  assert.deepEqual(cross, { status: 400, body: { error: "invalid_or_expired_challenge" } });
+});
+
 test("requires the CloudFront origin secret when configured", async () => {
   await start({ originSecret: "cloudfront-origin-secret" });
   assert.deepEqual(await post("/auth/challenge", { walletAddress: wallet }), { status: 403, body: { error: "forbidden" } });

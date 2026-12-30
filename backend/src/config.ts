@@ -24,6 +24,11 @@ export interface Config {
   trustProxy: number;
   /** When set, every request must carry `X-Origin-Verify: <secret>` (added by CloudFront), else 403. */
   originSecret?: string;
+  /**
+   * Separate World ID action (unlimited verifications in the Developer Portal) for the no-proof self-test
+   * endpoints, so rehearsing never consumes a human's one-time WORLD_ID_ACTION verification.
+   */
+  selfTestAction?: string;
 }
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
@@ -120,6 +125,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (mainnet && corsOrigins.length === 0) throw new Error("Arbitrum One requires CORS_ORIGINS");
 
   const originSecret = env.ORIGIN_VERIFY_SECRET?.trim() || undefined;
+  const identity = loadIdentity(env, mainnet);
+  const selfTestAction = env.WORLD_ID_TEST_ACTION?.trim() || undefined;
+  if (selfTestAction && identity.provider === "worldid" && selfTestAction === identity.worldId.action) {
+    throw new Error("WORLD_ID_TEST_ACTION must differ from WORLD_ID_ACTION");
+  }
   if (originSecret && originSecret.length < 16) throw new Error("ORIGIN_VERIFY_SECRET must be at least 16 characters");
 
   return {
@@ -127,7 +137,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     chainId,
     protocolContract: ethers.getAddress(protocolContract),
     signer: loadSigner(env, mainnet),
-    identity: loadIdentity(env, mainnet),
+    identity,
     vitalCheck: oneOf(env, "VITAL_CHECK", ["required", "off"] as const, "required"),
     humanIdSalt,
     challengeTtlSeconds: positiveInt(env, "CHALLENGE_TTL_SECONDS", 300),
@@ -137,5 +147,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     redisUrl,
     trustProxy: nonNegativeInt(env, "TRUST_PROXY", 0),
     originSecret,
+    selfTestAction,
   };
 }

@@ -58,3 +58,18 @@ export const requestAttestation = (
   backendUrl: string,
   body: { challengeId: string; walletAddress: string; samples: VitalSample[] } & IdentityEvidence,
 ) => post<Attestation>(`${backendUrl}/auth/attest`, body);
+
+export interface SelfTestResult {
+  ok: boolean;
+  vital: { ok: boolean; reason?: string };
+  identity: { ok: boolean; reason?: string };
+}
+
+/** Pre-launch rehearsal: separate World ID action, nothing is signed or sent on-chain. */
+export const requestSelfTestChallenge = (backendUrl: string, walletAddress: string) =>
+  post<Challenge>(`${backendUrl}/auth/self-test/challenge`, { walletAddress });
+
+export const requestSelfTest = (
+  backendUrl: string,
+  body: { challengeId: string; walletAddress: string; samples: VitalSample[] } & IdentityEvidence,
+) => post<SelfTestResult>(`${backendUrl}/auth/self-test/attest`, body);

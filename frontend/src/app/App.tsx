@@ -5,6 +5,7 @@ import { LAUNCH_TIME, TOKEN_NAME, TOKEN_SYMBOL, type MyzcoinConfig } from "../co
 import { useWallet } from "../hooks/useWallet";
 import { MyzcoinPanel } from "../components/MyzcoinPanel";
 import { PoolPanel } from "../components/PoolPanel";
+import { SelfTestPanel } from "../components/SelfTestPanel";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { captureVitalSamples } from "../lib/rppg";
 import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
@@ -181,6 +182,14 @@ export function App({ config }: { config: MyzcoinConfig }) {
               collectVitalSamples={collectVitalSamples}
             />
           </div>
+          {countdown && (
+            <SelfTestPanel
+              account={wallet.account}
+              backendUrl={config.backendUrl}
+              verifyIdentity={verifyIdentity}
+              collectVitalSamples={collectVitalSamples}
+            />
+          )}
           <PoolPanel provider={wallet.provider!} account={wallet.account} config={config} />
           {config.testnet && (
             <section className="card">

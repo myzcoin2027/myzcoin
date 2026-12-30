@@ -9,6 +9,8 @@ export interface Challenge {
   expiresAt: number;
   /** Unix milliseconds when the challenge was issued. */
   issuedAtMs: number;
+  /** "self-test": pre-launch rehearsal challenge that can never produce an on-chain proof. */
+  purpose?: "self-test";
 }
 
 export interface VitalSample {
