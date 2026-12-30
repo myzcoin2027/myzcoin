@@ -62,7 +62,11 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [vitals, setVitals] = useState<CaptureProgress | null>(null);
   const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
-  const debug = typeof location !== "undefined" && new URLSearchParams(location.search).has("debug");
+  // `?debug=1` only works in `vite dev` or builds made with VITE_VITALS_DEBUG=1; production ignores it.
+  const debug =
+    (import.meta.env.DEV || import.meta.env.VITE_VITALS_DEBUG === "1") &&
+    typeof location !== "undefined" &&
+    new URLSearchParams(location.search).has("debug");
   const [debugLatest, setDebugLatest] = useState<DebugRow | null>(null);
   const [debugLog, setDebugLog] = useState<DebugRow[]>([]);
   const [videoSize, setVideoSize] = useState<[number, number]>([0, 0]);
