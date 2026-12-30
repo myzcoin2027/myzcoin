@@ -32,7 +32,7 @@ if [ "$ALB" != None ]; then
   aws elbv2 wait load-balancers-deleted --load-balancer-arns "$ALB"
 fi
 TG=$(aws elbv2 describe-target-groups --names myzcoin-backend --query 'TargetGroups[0].TargetGroupArn' --output text 2>/dev/null || echo None)
-[ "$TG" = None ] || aws elbv2 delete-target-group --target-group-arn "$TG"
+[ "$TG" = None ] || for _ in $(seq 1 30); do aws elbv2 delete-target-group --target-group-arn "$TG" 2>/dev/null && break; sleep 10; done
 log "ALB removed"
 
 VPC=$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)
