@@ -48,7 +48,8 @@ export function MyzcoinPanel(props: MyzcoinPanelProps) {
         <div>
           <p>
             Activate once for {activation.activationFeeLabel} and mint your first {formatMin(INITIAL_MINT_CAP)}. You
-            will verify with World ID (one human, one wallet) and a 20-second camera pulse check.
+            will verify with World ID in World App (one human, one wallet) and a 20-second camera pulse check. No Orb
+            needed: an Orb-verified World ID, an NFC passport scan or a selfie check all work.
           </p>
           <button onClick={activation.activate} disabled={!["idle", "error", "done"].includes(activation.step)}>
             {activation.step === "idle" || activation.step === "error" ? "Verify & Activate" : STEP_LABELS[activation.step]}

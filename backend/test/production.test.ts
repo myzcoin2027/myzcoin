@@ -14,6 +14,7 @@ import { humanSamples } from "./helpers";
 const N = BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
 const wallet = ethers.Wallet.createRandom().address;
 const worldCfg: WorldIdConfig = {
+  credentials: ["proof_of_human", "passport", "selfie"],
   appId: "app_test",
   rpId: "rp_test",
   action: "myzcoin-activate",
@@ -79,7 +80,11 @@ test("World ID: rejects proofs for another wallet, legacy/other credentials, wro
   };
   assert.equal(await reason({ worldId: idkitResult({}, { signal_hash: hashSignal(other) }) }), "world_id_signal_mismatch");
   assert.equal(await reason({ worldId: idkitResult({ protocol_version: "3.0" }) }), "world_id_4_required");
-  assert.equal(await reason({ worldId: idkitResult({}, { identifier: "selfie" }) }), "proof_of_human_required");
+  assert.equal(await reason({ worldId: idkitResult({}, { identifier: "mnc" }) }), "credential_not_accepted");
+  assert.equal(await reason({ worldId: idkitResult({}, { identifier: "passport" }) }), "ok");
+  assert.equal(await reason({ worldId: idkitResult({}, { identifier: "selfie" }) }), "ok");
+  const orbOnly = new WorldIdVerifier({ ...worldCfg, credentials: ["proof_of_human"] }, fakeFetch(OK));
+  assert.equal(await reason({ worldId: idkitResult({}, { identifier: "passport" }) }, orbOnly), "credential_not_accepted");
   assert.equal(await reason({ worldId: idkitResult({ action: "other" }) }), "world_id_action_mismatch");
   assert.equal(await reason({}), "missing_world_id_proof");
   const rejecting = new WorldIdVerifier(worldCfg, fakeFetch({ status: 400, body: { success: false, code: "all_verifications_failed" } }));
@@ -226,6 +231,9 @@ test("config refuses unsafe settings on Arbitrum One", () => {
   assert.throws(() => loadConfig({ ...base, WORLD_ID_ENVIRONMENT: "staging" }), /production/);
   assert.throws(() => loadConfig({ ...base, WORLD_ID_RP_SIGNING_KEY: ethers.Wallet.createRandom().address }), /looks like an address/);
   assert.throws(() => loadConfig({ ...base, WORLD_ID_TEST_ACTION: "myzcoin-activate" }), /must differ/);
+  assert.deepEqual((cfg.identity as any).worldId.credentials, ["proof_of_human", "passport", "selfie"]);
+  assert.deepEqual((loadConfig({ ...base, WORLD_ID_CREDENTIALS: "passport" }).identity as any).worldId.credentials, ["passport"]);
+  assert.throws(() => loadConfig({ ...base, WORLD_ID_CREDENTIALS: "passport,device" }), /unsupported credential/);
   assert.equal(loadConfig({ ...base, WORLD_ID_TEST_ACTION: "myzcoin-selftest" }).selfTestAction, "myzcoin-selftest");
   const local = { ...base, KMS_KEY_ID: "", ATTESTATION_SIGNER_PRIVATE_KEY: ethers.Wallet.createRandom().privateKey };
   assert.throws(() => loadConfig(local), /KMS_KEY_ID/);

@@ -58,8 +58,9 @@ the Myzcoin attestation service:
 
 1. **Challenge:** The wallet requests a single-use 128-bit challenge bound to the wallet address, the chain ID and
    the protocol contract.
-2. **Unique human (World ID):** The user proves they are a unique human with a World ID 4.0 *proof of human*,
-   with a user-presence check in World App. The proof is bound to the wallet address (the proof signal), and only
+2. **Unique human (World ID):** The user proves they are a unique human with a World ID 4.0 uniqueness proof,
+   with a user-presence check in World App. No Orb is required: any one of an Orb-verified *proof of human*, an
+   NFC passport scan or a selfie check is accepted. The proof is bound to the wallet address (the proof signal), and only
    4.0 proofs are accepted, so one person always yields the same identifier for Myzcoin. The service never learns
    who the person is, only a zero-knowledge nullifier that is unique per person and per app action.
 3. **Vital-signal capture:** The browser reads the user's pulse for 20 seconds from tiny skin-colour changes in the
@@ -135,8 +136,10 @@ superseded and will be paused by the Safe before launch. Only the addresses in t
 - **Attestation is centralized.** Human verification depends on the attestation service and its signing key.
   A compromised or misbehaving service could admit fake humans. The impact is bounded because each fake identity
   still pays 1 USDT and mints at 1 MYZ per minute. The Safe can rotate the signer immediately.
-- **Uniqueness depends on World ID.** One-human-one-wallet is only as strong as World ID's proof of human. Users
-  without a World ID proof of human cannot activate.
+- **Uniqueness depends on World ID.** One-human-one-wallet is only as strong as the World ID credential used. A
+  passport scan or selfie check is weaker than an Orb verification, and a person holding several credentials (for
+  example Orb and passport, or two passports) may be able to activate more than one wallet. Users without any World ID
+  credential cannot activate.
 - **Liveness heuristics are not identity proofs.** The camera pulse check raises the cost of automation, but it
   cannot guarantee that a determined attacker is stopped.
 - **Sequencer time.** On Arbitrum, `block.timestamp` is set by the sequencer within protocol bounds. Small

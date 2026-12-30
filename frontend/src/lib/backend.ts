@@ -18,6 +18,8 @@ export type IdentityContext =
       environment: "production" | "staging";
       /** The wallet address; the proof must be bound to it. */
       signal: string;
+      /** Accepted World ID credentials, most preferred first (Orb, NFC passport, selfie). */
+      credentials?: Array<"proof_of_human" | "passport" | "selfie">;
       rp_context: { rp_id: string; nonce: string; created_at: number; expires_at: number; signature: string };
     }
   | { provider: "dev" };

@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import type { WorldIdConfig } from "./identity";
+import { WORLD_ID_CREDENTIALS, type WorldIdConfig, type WorldIdCredential } from "./identity";
 
 export const ARBITRUM_ONE_CHAIN_ID = 42161;
 
@@ -89,9 +89,20 @@ function loadIdentity(env: NodeJS.ProcessEnv, mainnet: boolean): IdentityConfig 
   const rpId = required(env, "WORLD_ID_RP_ID");
   if (!appId.startsWith("app_")) throw new Error("WORLD_ID_APP_ID must start with app_");
   if (!rpId.startsWith("rp_")) throw new Error("WORLD_ID_RP_ID must start with rp_");
+  const credentials = (env.WORLD_ID_CREDENTIALS?.trim() || WORLD_ID_CREDENTIALS.join(","))
+    .split(",")
+    .map((c) => c.trim())
+    .filter(Boolean);
+  for (const c of credentials) {
+    if (!(WORLD_ID_CREDENTIALS as readonly string[]).includes(c)) {
+      throw new Error(`WORLD_ID_CREDENTIALS: unsupported credential "${c}" (allowed: ${WORLD_ID_CREDENTIALS.join(", ")})`);
+    }
+  }
+  if (credentials.length === 0) throw new Error("WORLD_ID_CREDENTIALS must list at least one credential");
   return {
     provider,
     worldId: {
+      credentials: [...new Set(credentials)] as WorldIdCredential[],
       appId,
       rpId,
       action: env.WORLD_ID_ACTION?.trim() || "myzcoin-activate",

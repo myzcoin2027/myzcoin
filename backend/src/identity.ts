@@ -33,7 +33,13 @@ export class DevSubjectVerifier implements IdentityVerifier {
   }
 }
 
+/** World ID 4.0 credentials accepted as "one unique human". Only proof_of_human needs an Orb. */
+export const WORLD_ID_CREDENTIALS = ["proof_of_human", "passport", "selfie"] as const;
+export type WorldIdCredential = (typeof WORLD_ID_CREDENTIALS)[number];
+
 export interface WorldIdConfig {
+  /** Accepted credentials, in the order World App should prefer them. */
+  credentials: WorldIdCredential[];
   appId: string;
   rpId: string;
   action: string;
@@ -50,8 +56,8 @@ type FetchLike = (url: string, init: { method: string; headers: Record<string, s
 }>;
 
 /**
- * World ID 4.0 uniqueness proof ("proof_of_human"), bound to the wallet via the signal.
- * The nullifier is unique per (human, app, action), so it becomes the stable subject id; the on-chain
+ * World ID 4.0 uniqueness proof (Orb "proof_of_human", NFC "passport" or "selfie" check), bound to the wallet via
+ * the signal. The nullifier is unique per (human, app, action), so it becomes the stable subject id; the on-chain
  * humanIdOwner mapping is the single source of truth for "already registered".
  * Legacy 3.0 proofs are rejected because their nullifier differs from the 4.0 one for the same human.
  */
@@ -71,6 +77,7 @@ export class WorldIdVerifier implements IdentityVerifier {
       action: this.cfg.action,
       environment: this.cfg.environment,
       signal: walletAddress,
+      credentials: this.cfg.credentials,
       rp_context: {
         rp_id: this.cfg.rpId,
         nonce: rp.nonce,
@@ -93,7 +100,9 @@ export class WorldIdVerifier implements IdentityVerifier {
     }
     const expectedSignal = BigInt(hashSignal(walletAddress));
     for (const r of responses as Array<Record<string, unknown>>) {
-      if (r?.identifier !== "proof_of_human") return { ok: false, reason: "proof_of_human_required", status: 400 };
+      if (!this.cfg.credentials.includes(r?.identifier as WorldIdCredential)) {
+        return { ok: false, reason: "credential_not_accepted", status: 400 };
+      }
       if (typeof r.signal_hash !== "string" || safeBigInt(r.signal_hash) !== expectedSignal) {
         return { ok: false, reason: "world_id_signal_mismatch", status: 400 };
       }

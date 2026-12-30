@@ -104,6 +104,8 @@ for c in <token> <verifier> <protocol> <timelock>; do npx hardhat verify --netwo
 
 **5.1 World ID** (https://developer.world.org)
 - [x] สร้าง app แล้วเปิด World ID 4.0 จด `app_id`, `rp_id` และเก็บ `signing_key` เป็นความลับ
+- [x] ไม่ต้องใช้ Orb: backend รับ credential `proof_of_human` (Orb), `passport` (NFC) หรือ `selfie`
+      (ตั้งด้วย `WORLD_ID_CREDENTIALS`; ค่าเริ่มต้นคือทั้ง 3 แบบ) และ action `myzcoin-selftest` ไว้ทดสอบก่อน launch
 - [ ] สร้าง action ชื่อ `myzcoin-activate` ใน environment production
 
 **5.2 Attestation signer ใน AWS KMS**

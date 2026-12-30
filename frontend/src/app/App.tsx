@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Contract, JsonRpcProvider } from "ethers";
-import { IDKitRequestWidget, proofOfHuman, type IDKitResult } from "@worldcoin/idkit";
+import { CredentialRequest, IDKitRequestWidget, any, type IDKitResult } from "@worldcoin/idkit";
 import { LAUNCH_TIME, TOKEN_NAME, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { useWallet } from "../hooks/useWallet";
 import { MyzcoinPanel } from "../components/MyzcoinPanel";
@@ -223,7 +223,9 @@ export function App({ config }: { config: MyzcoinConfig }) {
           environment={worldId.ctx.environment}
           allow_legacy_proofs={false}
           require_user_presence
-          preset={proofOfHuman({ signal: worldId.ctx.signal })}
+          constraints={any(
+            ...(worldId.ctx.credentials ?? ["proof_of_human"]).map((c) => CredentialRequest(c, { signal: worldId.ctx.signal })),
+          )}
           onSuccess={(result: IDKitResult) => finishWorldId((p) => p.resolve({ worldId: result }))}
           onError={(code) => finishWorldId((p) => p.reject(new Error(`World ID error: ${code}`)))}
         />
