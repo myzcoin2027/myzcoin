@@ -7,6 +7,33 @@ import type { VitalSample } from "./backend";
 export const RPPG_MIN_BPM = 42;
 export const RPPG_MAX_BPM = 180;
 const RESAMPLE_HZ = 30;
+/**
+ * Minimum spectral peak quality (peak power / mean in-band power) for a reading to count as a pulse.
+ * Camera noise with no pulse scores ~2-7; a visible pulse scores ~10-13.
+ */
+export const RPPG_MIN_QUALITY = 9;
+/** Minimum fraction of skin-coloured pixels in the face region (rejects empty scenes, ceilings, tables). */
+export const RPPG_MIN_SKIN = 0.5;
+/** Consecutive raw estimates of a real pulse stay close; noise peaks jump around the band. */
+const RPPG_MAX_RAW_STEP_BPM = 10;
+
+/** Fraction of RGBA pixels that look like skin (YCbCr chroma rule, excluding very dark/blown-out pixels). */
+export function skinFraction(px: ArrayLike<number>): number {
+  let skin = 0;
+  let n = 0;
+  for (let i = 0; i + 2 < px.length; i += 4) {
+    const r = px[i];
+    const g = px[i + 1];
+    const b = px[i + 2];
+    n++;
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (y < 40 || y > 245) continue;
+    const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+    const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+    if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) skin++;
+  }
+  return n ? skin / n : 0;
+}
 
 /** Linear resample of (t ms, v) onto a uniform grid. */
 export function resample(times: number[], values: number[], hz = RESAMPLE_HZ): number[] {
@@ -66,43 +93,79 @@ export function estimateBpm(times: number[], values: number[]): { bpm: number; q
   return { bpm: best.bpm, quality: best.power / (total / bins) };
 }
 
-/** Rolling estimator: feed colour means per frame, read a smoothed BPM every ~500 ms. */
+export interface RppgReading {
+  /** Smoothed BPM (only meaningful when `ok`). */
+  bpm: number;
+  quality: number;
+  /** Mean skin fraction over the window. */
+  skin: number;
+  /** True only when a face is in view and a stable pulse is detected. */
+  ok: boolean;
+}
+
+/** Rolling estimator: feed colour means per frame, read a gated, smoothed BPM every ~500 ms. */
 export class RppgEstimator {
   private readonly times: number[] = [];
   private readonly values: number[] = [];
+  private readonly skins: number[] = [];
   private smoothed: number | null = null;
+  private lastRaw: number | null = null;
 
   constructor(private readonly windowMs = 8_000) {}
 
-  /** `g` is the mean green channel of the skin region (green carries the strongest pulse signal). */
-  push(tMs: number, g: number): void {
+  /** `g` is the mean green channel of the face region (strongest pulse signal); `skin` its skin fraction. */
+  push(tMs: number, g: number, skin = 1): void {
     this.times.push(tMs);
     this.values.push(g);
+    this.skins.push(skin);
     while (this.times.length && tMs - this.times[0] > this.windowMs) {
       this.times.shift();
       this.values.shift();
+      this.skins.shift();
     }
   }
 
-  /** Smoothed BPM, or null until enough signal; also returns the raw spectral quality. */
-  read(): { bpm: number; quality: number } | null {
+  /** Null until 5 s of signal; otherwise a reading whose `ok` says whether it counts as a pulse. */
+  read(): RppgReading | null {
     if (!this.times.length || this.times[this.times.length - 1] - this.times[0] < 5_000) return null;
     const est = estimateBpm(this.times, this.values);
     if (!est) return null;
+    const skin = this.skins.reduce((a, v) => a + v, 0) / this.skins.length;
+    const stable = this.lastRaw !== null && Math.abs(est.bpm - this.lastRaw) <= RPPG_MAX_RAW_STEP_BPM;
+    this.lastRaw = est.bpm;
+    const ok = stable && est.quality >= RPPG_MIN_QUALITY && skin >= RPPG_MIN_SKIN;
+    if (!ok) {
+      this.smoothed = null;
+      return { bpm: est.bpm, quality: est.quality, skin, ok: false };
+    }
     if (this.smoothed === null) this.smoothed = est.bpm;
     else {
       // Physiological heart rate does not jump between consecutive 0.5 s readings.
       const step = Math.max(-8, Math.min(8, est.bpm - this.smoothed));
       this.smoothed += 0.4 * step;
     }
-    return { bpm: Math.round(this.smoothed * 10) / 10, quality: est.quality };
+    return { bpm: Math.round(this.smoothed * 10) / 10, quality: est.quality, skin, ok: true };
   }
+}
+
+/** Pulse samples needed before the capture can finish. */
+export const RPPG_TARGET_SAMPLES = 24;
+
+export interface CaptureProgress {
+  elapsedMs: number;
+  /** Accepted pulse samples so far, out of RPPG_TARGET_SAMPLES. */
+  good: number;
+  bpm: number | null;
+  /** Why the latest reading was rejected, if it was. */
+  issue: "no_face" | "no_pulse" | null;
 }
 
 export interface CaptureOptions {
   video: HTMLVideoElement;
+  /** Minimum capture time; capture continues (up to `maxDurationMs`) until enough pulse samples are collected. */
   durationMs?: number;
-  onProgress?: (p: { elapsedMs: number; bpm: number | null; quality: number | null }) => void;
+  maxDurationMs?: number;
+  onProgress?: (p: CaptureProgress) => void;
   signal?: AbortSignal;
 }
 
@@ -111,7 +174,7 @@ export interface CaptureOptions {
  * (~every 500 ms) for the backend's VitalSignalEngine. Frames never leave the device.
  */
 export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSample[]> {
-  const { video, durationMs = 20_000, onProgress, signal } = opts;
+  const { video, durationMs = 20_000, maxDurationMs = 45_000, onProgress, signal } = opts;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera is not available in this browser.");
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
@@ -148,15 +211,25 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
           const px = ctx.getImageData(0, 0, sw, sh).data;
           let g = 0;
           for (let i = 1; i < px.length; i += 4) g += px[i];
-          estimator.push(now, g / (px.length / 4));
+          estimator.push(now, g / (px.length / 4), skinFraction(px));
         }
         if (now >= nextSample) {
           const est = estimator.read();
-          if (est && est.bpm >= 35 && est.bpm <= 220) samples.push({ t: now, bpm: est.bpm });
-          onProgress?.({ elapsedMs: now - start, bpm: est?.bpm ?? null, quality: est?.quality ?? null });
+          const ok = Boolean(est?.ok && est.bpm >= 35 && est.bpm <= 220);
+          if (est && ok) {
+            samples.push({ t: now, bpm: est.bpm, q: Math.round(est.quality * 100) / 100, skin: Math.round(est.skin * 100) / 100 });
+          }
+          onProgress?.({
+            elapsedMs: now - start,
+            good: samples.length,
+            bpm: ok ? est!.bpm : null,
+            issue: !est || ok ? null : est.skin < RPPG_MIN_SKIN ? "no_face" : "no_pulse",
+          });
           nextSample = now + 450 + Math.random() * 100;
         }
-        if (now - start >= durationMs) return resolve();
+        const span = samples.length ? samples[samples.length - 1].t - samples[0].t : 0;
+        if (now - start >= durationMs && samples.length >= RPPG_TARGET_SAMPLES && span >= 12_000) return resolve();
+        if (now - start >= maxDurationMs) return resolve();
         // Timer (not requestAnimationFrame) so a covered window keeps sampling at ~30 fps.
         setTimeout(frame, 33);
       };
@@ -166,6 +239,8 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
     stream.getTracks().forEach((t) => t.stop());
     video.srcObject = null;
   }
-  if (samples.length < 20) throw new Error("Could not read a stable pulse. Face the camera in good light and keep still.");
+  if (samples.length < RPPG_TARGET_SAMPLES) {
+    throw new Error("No pulse detected. Fill the frame with your face in good light, keep still, and try again.");
+  }
   return samples;
 }

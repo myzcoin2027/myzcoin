@@ -16,6 +16,10 @@ export interface VitalSignalRules {
   maxBpmStdDev: number;
   /** Maximum beat-to-beat BPM change between consecutive samples. */
   maxBpmStep: number;
+  /** Minimum per-sample pulse quality; camera noise with nobody in view scores below this. */
+  minQuality: number;
+  /** Minimum per-sample skin fraction; an empty scene (ceiling, table, wall) scores below this. */
+  minSkin: number;
   /** Allowed client clock skew when comparing sample times to the challenge window. */
   clockSkewMs: number;
 }
@@ -25,13 +29,16 @@ export const DEFAULT_VITAL_RULES: VitalSignalRules = {
   maxSamples: 600,
   minDurationMs: 10_000,
   minIntervalMs: 250,
-  maxIntervalMs: 2_000,
+  // Readings without a clear pulse are dropped on the client, so gaps of a few seconds are normal.
+  maxIntervalMs: 4_000,
   minIntervalJitterMs: 5,
   minBpm: 35,
   maxBpm: 220,
   minBpmStdDev: 0.5,
   maxBpmStdDev: 25,
   maxBpmStep: 20,
+  minQuality: 9,
+  minSkin: 0.5,
   clockSkewMs: 5_000,
 };
 
@@ -52,13 +59,16 @@ export class VitalSignalEngine {
 
     const parsed: VitalSample[] = [];
     for (const s of samples) {
+      const v = s as VitalSample;
       if (
         typeof s !== "object" || s === null ||
-        !Number.isFinite((s as VitalSample).t) || !Number.isFinite((s as VitalSample).bpm)
+        !Number.isFinite(v.t) || !Number.isFinite(v.bpm) || !Number.isFinite(v.q) || !Number.isFinite(v.skin)
       ) {
         return { ok: false, reason: "malformed_sample" };
       }
-      parsed.push({ t: (s as VitalSample).t, bpm: (s as VitalSample).bpm });
+      if (v.skin < r.minSkin) return { ok: false, reason: "no_face_detected" };
+      if (v.q < r.minQuality) return { ok: false, reason: "no_pulse_detected" };
+      parsed.push({ t: v.t, bpm: v.bpm, q: v.q, skin: v.skin });
     }
 
     const first = parsed[0].t;

@@ -59,7 +59,9 @@ signed attestation from the Myzcoin attestation service:
    the protocol contract.
 2. **Vital-signal capture:** The browser reads the user's pulse for 20 seconds from tiny skin-colour changes in the
    front camera (remote photoplethysmography). Video never leaves the device; only a heart-rate series is sent.
-   The service checks timing and physiological variance to reject obviously synthetic or replayed data.
+   A reading only counts when the face region is mostly skin-coloured and a clear, stable pulse peak stands out
+   from the camera noise, so an empty scene produces no samples. The service re-checks these per-sample values
+   and the timing and physiological variance to reject obviously synthetic or replayed data.
 3. **Attestation:** The service derives a salted, deterministic `humanId` from the wallet address and signs:
    `keccak256(abi.encode(user, humanId, nonce, deadline, chainId, protocolContract))` with the EIP-191 prefix.
    The signing key is held in a hardware-backed key management service.

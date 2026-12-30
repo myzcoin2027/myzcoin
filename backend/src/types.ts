@@ -18,6 +18,10 @@ export interface VitalSample {
   t: number;
   /** Heart rate in beats per minute. */
   bpm: number;
+  /** Client-side spectral pulse quality (peak / mean in-band power). */
+  q: number;
+  /** Client-side fraction of skin-coloured pixels in the face region. */
+  skin: number;
 }
 
 export interface AttestRequest {

@@ -6,7 +6,7 @@ import { MyzcoinPanel } from "../components/MyzcoinPanel";
 import { PoolPanel } from "../components/PoolPanel";
 import { SelfTestPanel } from "../components/SelfTestPanel";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
-import { captureVitalSamples } from "../lib/rppg";
+import { RPPG_TARGET_SAMPLES, captureVitalSamples, type CaptureProgress } from "../lib/rppg";
 import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
 import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
@@ -59,7 +59,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const launchTime = useLaunchTime(config);
   const countdown = launchCountdown(now, launchTime);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [vitals, setVitals] = useState<{ elapsedMs: number; bpm: number | null } | null>(null);
+  const [vitals, setVitals] = useState<CaptureProgress | null>(null);
   const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
 
   const verifyIdentity = useCallback(async (challenge: Challenge): Promise<IdentityEvidence> => {
@@ -68,12 +68,12 @@ export function App({ config }: { config: MyzcoinConfig }) {
 
   const collectVitalSamples = useCallback(async (): Promise<VitalSample[]> => {
     if (!videoRef.current) throw new Error("Camera view is not ready.");
-    setVitals({ elapsedMs: 0, bpm: null });
+    setVitals({ elapsedMs: 0, good: 0, bpm: null, issue: null });
     try {
       return await captureVitalSamples({
         video: videoRef.current,
         durationMs: 20_000,
-        onProgress: (p) => setVitals({ elapsedMs: p.elapsedMs, bpm: p.bpm }),
+        onProgress: setVitals,
       });
     } finally {
       setVitals(null);
@@ -183,7 +183,12 @@ export function App({ config }: { config: MyzcoinConfig }) {
         <video ref={videoRef} muted playsInline />
         {vitals && (
           <p>
-            {Math.min(100, Math.round(vitals.elapsedMs / 200))}% · pulse {vitals.bpm ? `${vitals.bpm} bpm` : "reading…"}
+            {Math.min(100, Math.round((vitals.good / RPPG_TARGET_SAMPLES) * 100))}% ·{" "}
+            {vitals.issue === "no_face"
+              ? "no face detected: fill the frame with your face"
+              : vitals.issue === "no_pulse"
+                ? "searching for pulse… keep still, good light"
+                : `pulse ${vitals.bpm ? `${vitals.bpm} bpm` : "reading…"}`}
           </p>
         )}
       </section>

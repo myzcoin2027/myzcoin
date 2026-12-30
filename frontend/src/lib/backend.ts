@@ -19,6 +19,10 @@ export type IdentityEvidence = { subjectId?: string };
 export interface VitalSample {
   t: number;
   bpm: number;
+  /** Spectral pulse quality of the reading. */
+  q: number;
+  /** Fraction of skin-coloured pixels in the face region. */
+  skin: number;
 }
 
 export interface Attestation {
