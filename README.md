@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/myzcoin-logo.svg" alt="Myzcoin logo" width="160"></p>
+
 # Myzcoin (MYZ) — 1 minute = 1 coin
 
 Myzcoin is a token on **Arbitrum One** whose issuance is tied to human time. Each activated wallet can mint
@@ -40,6 +42,7 @@ See the [risks section of the white paper](docs/whitepaper.md) for the full list
 | `backend/` | Attestation service (challenge, pulse-sample checks, KMS signing) |
 | `frontend/` | Vite + React web app |
 | `infra/aws/` | Deployment scripts |
+| `docs/brand/` | Logo (SVG, PNG) and the script that generates it |
 
 ```bash
 npm install && npx hardhat compile && npx hardhat test
