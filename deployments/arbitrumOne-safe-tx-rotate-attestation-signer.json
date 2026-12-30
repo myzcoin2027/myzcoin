@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "chainId": "42161",
+  "createdAt": 1798647196368,
+  "meta": {
+    "name": "Myzcoin: rotate attestation signer",
+    "description": "SignatureVitalHumanVerifier.setAttestationSigner 0xD67327932587eC5261627EaC1fc962f6cb2D22b5 -> 0xA48E057aCa1f128B3951cEAE415fdB0002907AB4",
+    "createdFromSafeAddress": "0xf814ae654B2D755404883bFFC100ff727f5dA615"
+  },
+  "transactions": [
+    {
+      "to": "0x1320a3374e69b531f19e55C007Bcb79103cF347e",
+      "value": "0",
+      "data": "0xf7e28652000000000000000000000000a48e057aca1f128b3951ceae415fdb0002907ab4",
+      "contractMethod": {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "newSigner",
+            "type": "address"
+          }
+        ],
+        "name": "setAttestationSigner",
+        "payable": false
+      },
+      "contractInputsValues": {
+        "newSigner": "0xA48E057aCa1f128B3951cEAE415fdB0002907AB4"
+      }
+    }
+  ]
+}

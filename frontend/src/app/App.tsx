@@ -118,7 +118,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
     <main>
       <header>
         <h1>
-          <img className="logo" src="/favicon.svg" alt="" width={48} height={48} />
+          <img className="logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={48} height={48} />
           {TOKEN_NAME} <span className="muted">({TOKEN_SYMBOL})</span>
         </h1>
         <p className="tagline">1 minute of life = 1 {TOKEN_SYMBOL}.</p>
