@@ -66,6 +66,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const [debugLatest, setDebugLatest] = useState<DebugRow | null>(null);
   const [debugLog, setDebugLog] = useState<DebugRow[]>([]);
   const [debugRoi, setDebugRoi] = useState<HTMLCanvasElement | null>(null);
+  const [debugTrace, setDebugTrace] = useState<[number, number, number, number][]>([]);
 
   const verifyIdentity = useCallback(async (challenge: Challenge): Promise<IdentityEvidence> => {
     return challenge.identity.provider === "dev" ? { subjectId: devSubjectId() } : {};
@@ -81,8 +82,9 @@ export function App({ config }: { config: MyzcoinConfig }) {
         durationMs: 20_000,
         onProgress: setVitals,
         onDebug: debug
-          ? ({ roi, ...row }) => {
+          ? ({ roi, trace, ...row }) => {
               setDebugRoi(roi);
+              setDebugTrace(trace);
               setDebugLatest(row);
               setDebugLog((l) => [...l, row]);
             }
@@ -209,7 +211,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
         )}
       </section>
 
-      {debug && <VitalsDebug latest={debugLatest} log={debugLog} roi={debugRoi} />}
+      {debug && <VitalsDebug latest={debugLatest} log={debugLog} roi={debugRoi} trace={debugTrace} />}
 
       <footer>
         <p>

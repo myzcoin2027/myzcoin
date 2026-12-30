@@ -30,7 +30,7 @@ export const DEFAULT_VITAL_RULES: VitalSignalRules = {
   minDurationMs: 10_000,
   minIntervalMs: 250,
   // Readings without a clear pulse are dropped on the client, so gaps of a few seconds are normal.
-  maxIntervalMs: 4_000,
+  maxIntervalMs: 15_000,
   minIntervalJitterMs: 5,
   minBpm: 35,
   maxBpm: 220,

@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import type { RppgDebug } from "../lib/rppg";
+import { RPPG_TARGET_SAMPLES, type RppgDebug } from "../lib/rppg";
 
-export type DebugRow = Omit<RppgDebug, "roi">;
+export type DebugRow = Omit<RppgDebug, "roi" | "trace">;
 
 /** On-screen pulse-check diagnostics (enabled with ?debug=1) so a test can be screen-recorded. */
-export function VitalsDebug({ latest, log, roi }: { latest: DebugRow | null; log: DebugRow[]; roi: HTMLCanvasElement | null }) {
+export function VitalsDebug({
+  latest,
+  log,
+  roi,
+  trace,
+}: {
+  latest: DebugRow | null;
+  log: DebugRow[];
+  roi: HTMLCanvasElement | null;
+  trace: RppgDebug["trace"];
+}) {
   const view = useRef<HTMLCanvasElement>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -16,7 +26,7 @@ export function VitalsDebug({ latest, log, roi }: { latest: DebugRow | null; log
     c.getContext("2d")?.drawImage(roi, 0, 0, c.width, c.height);
   }, [latest, roi]);
 
-  const text = JSON.stringify({ userAgent: navigator.userAgent, rows: log });
+  const text = JSON.stringify({ v: 2, userAgent: navigator.userAgent, rows: log, trace });
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -43,16 +53,16 @@ export function VitalsDebug({ latest, log, roi }: { latest: DebugRow | null; log
               `rgb      ${latest.rgb.join(" / ")}`,
               `skin     ${latest.skin} (avg ${latest.skinAvg ?? "-"}, need >= 0.5)`,
               `quality  ${latest.quality ?? "-"} (need >= 9)`,
-              `raw bpm  ${latest.rawBpm ?? "-"} ${latest.stable === null ? "" : latest.stable ? "stable" : "jumping"}`,
+              `raw bpm  ${latest.rawBpm ?? "-"} ${latest.stable === null ? "" : latest.stable ? "stable" : "jumping"}${latest.edge ? " (band edge: drift)" : ""}`,
               `ok       ${latest.ok ? "YES" : "no"}`,
-              `samples  ${latest.good} / 24`,
+              `samples  ${latest.good} / ${RPPG_TARGET_SAMPLES}`,
             ].join("\n")}
           </pre>
         )}
       </div>
       {log.length > 0 && (
         <>
-          <button onClick={copy}>Copy log ({log.length} rows)</button>
+          <button onClick={copy}>Copy log ({log.length} rows, {trace.length} frames)</button>
           {copied && <p>{copied}</p>}
           <textarea readOnly value={text} rows={4} onFocus={(e) => e.currentTarget.select()} />
         </>

@@ -21,7 +21,7 @@ test("rejects bot-like or malformed captures", () => {
     [good.map((s, i) => ({ ...s, t: start + i * 500 })), "synthetic_timing"],
     [good.map((s, i) => ({ ...s, bpm: i === 10 ? 150 : s.bpm })), "non_physiological_bpm_jump"],
     [good.map((s) => ({ ...s, bpm: s.bpm + 200 })), "bpm_out_of_range"],
-    [good.map((s, i) => (i >= 10 ? { ...s, t: s.t + 5_000 } : s)), "irregular_sample_interval"],
+    [good.map((s, i) => (i >= 10 ? { ...s, t: s.t + 16_000 } : s)), "irregular_sample_interval"],
     [good.map(({ q: _q, ...s }) => s), "malformed_sample"],
     [good.map((s, i) => (i === 7 ? { ...s, skin: 0.1 } : s)), "no_face_detected"],
     [good.map((s, i) => (i === 7 ? { ...s, q: 5 } : s)), "no_pulse_detected"],

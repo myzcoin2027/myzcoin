@@ -57,8 +57,9 @@ signed attestation from the Myzcoin attestation service:
 
 1. **Challenge:** The wallet requests a single-use 128-bit challenge bound to the wallet address, the chain ID and
    the protocol contract.
-2. **Vital-signal capture:** The browser reads the user's pulse for 20 seconds from tiny skin-colour changes in the
-   front camera (remote photoplethysmography). Video never leaves the device; only a heart-rate series is sent.
+2. **Vital-signal capture:** The browser reads the user's pulse for 20–60 seconds from tiny skin-colour changes in the
+   front camera (remote photoplethysmography, POS method over the skin pixels of the face region). Video never
+   leaves the device; only a heart-rate series is sent.
    A reading only counts when the face region is mostly skin-coloured and a clear, stable pulse peak stands out
    from the camera noise, so an empty scene produces no samples. The service re-checks these per-sample values
    and the timing and physiological variance to reject obviously synthetic or replayed data.
