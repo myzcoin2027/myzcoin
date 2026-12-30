@@ -22,6 +22,8 @@ export interface Config {
   redisUrl?: string;
   /** Express "trust proxy" hop count (1 behind a single load balancer / CDN). */
   trustProxy: number;
+  /** When set, every request must carry `X-Origin-Verify: <secret>` (added by CloudFront), else 403. */
+  originSecret?: string;
 }
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
@@ -117,6 +119,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     .filter(Boolean);
   if (mainnet && corsOrigins.length === 0) throw new Error("Arbitrum One requires CORS_ORIGINS");
 
+  const originSecret = env.ORIGIN_VERIFY_SECRET?.trim() || undefined;
+  if (originSecret && originSecret.length < 16) throw new Error("ORIGIN_VERIFY_SECRET must be at least 16 characters");
+
   return {
     port: positiveInt(env, "PORT", 8787),
     chainId,
@@ -131,5 +136,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins,
     redisUrl,
     trustProxy: nonNegativeInt(env, "TRUST_PROXY", 0),
+    originSecret,
   };
 }

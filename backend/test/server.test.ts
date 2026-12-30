@@ -165,6 +165,14 @@ test("rate limits per IP/wallet", async () => {
   assert.equal((await post("/auth/challenge", { walletAddress: wallet })).status, 201);
 });
 
+test("requires the CloudFront origin secret when configured", async () => {
+  await start({ originSecret: "cloudfront-origin-secret" });
+  assert.deepEqual(await post("/auth/challenge", { walletAddress: wallet }), { status: 403, body: { error: "forbidden" } });
+  assert.equal((await fetch(base + "/health", { headers: { "x-origin-verify": "wrong-secret-of-same-len!" } })).status, 403);
+  const ok = await fetch(base + "/health", { headers: { "x-origin-verify": "cloudfront-origin-secret" } });
+  assert.equal(ok.status, 200);
+});
+
 test("rejects malformed JSON", async () => {
   const res = await fetch(base + "/auth/challenge", {
     method: "POST",

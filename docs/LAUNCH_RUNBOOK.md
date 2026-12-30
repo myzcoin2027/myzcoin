@@ -23,14 +23,20 @@
 ## Hosting บน AWS (ap-south-1) — สถานะ
 
 เว็บและ API ใช้ CloudFront เดียวกัน: **https://d2zv3901x64rgv.cloudfront.net/**
-(`/` = S3 เว็บ, `/auth/*` และ `/health` = ALB → ECS Fargate `myzcoin/myzcoin-backend` พร้อม Redis sidecar)
+(`/` = S3 เว็บ, `/auth/*` และ `/health` = EC2 `t4g.micro` `myzcoin-backend` พอร์ต 8787 ผ่าน Elastic IP)
 
-- [x] `infra/aws/deploy.sh` (รันใน CloudShell; idempotent) สร้าง ECR, SSM `/myzcoin/*`, role `myzcoin-ecs-execution`, ALB (รับเฉพาะ CloudFront + header ลับ), S3 + CloudFront
-- [x] KMS sign probe จริงด้วย task role `myzcoin-attestation-backend` ผ่าน (signer `0xD673…22b5`)
-- [x] เว็บโหลดได้และนับถอยหลังจาก `launchTime` บน mainnet; ALB เข้าตรงไม่ได้
-- [x] `WORLD_ID_RP_SIGNING_KEY` (private key) อยู่ใน SSM แล้ว; `/health` ok และลายเซ็น `rp_context` กู้ได้เป็น RP signer `0xbd32…231b` ตรงกับ portal
+- [x] `infra/aws/deploy.sh` (รันใน CloudShell; idempotent) สร้าง SSM `/myzcoin/*`, bucket artifacts ส่วนตัว, instance profile บน role
+      `myzcoin-attestation-backend`, security group (รับเฉพาะ CloudFront origin-facing), Elastic IP, EC2 (AL2023 arm64, IMDSv2,
+      gp3 เข้ารหัส, CPU credits แบบ standard), S3 + CloudFront
+- [x] บน instance: `/usr/local/sbin/myzcoin-update` (จาก `infra/aws/instance/update.sh`) ติดตั้ง Node 22 + Valkey/Redis (127.0.0.1),
+      ดึง release + secrets จาก SSM, ทำ KMS sign probe, แล้ว restart systemd `myzcoin-backend`
+- [x] backend ปฏิเสธทุก request ที่ไม่มี header `X-Origin-Verify` ที่ถูกต้อง (`ORIGIN_VERIFY_SECRET` = SSM `/myzcoin/ORIGIN_SECRET`)
+- [x] ย้ายจาก ALB + ECS Fargate (~$45/เดือน) มา EC2 (~$11/เดือน); `infra/aws/teardown-fargate.sh` ลบ ECS, ALB, ECR, log group และ execution role
+- [x] `WORLD_ID_RP_SIGNING_KEY` (private key) อยู่ใน SSM; `/health` ok และลายเซ็น `rp_context` กู้ได้เป็น RP signer `0xbd32…231b` ตรงกับ portal
 - [ ] ทดสอบ World App proof จริง + กล้องจริงบนมือถือ ที่ URL ข้างบน
 - Deploy ใหม่หลังแก้โค้ด: `bash infra/aws/bundle.sh` → อัปโหลด `~/Downloads/myzcoin-deploy.tgz` ขึ้น CloudShell → `tar xzf myzcoin-deploy.tgz && bash myzcoin-deploy/deploy.sh`
+- ดู log / เข้าเครื่อง (ไม่มี SSH): `aws ssm start-session --target <INSTANCE_ID>` แล้ว `sudo journalctl -u myzcoin-backend -n 100`
+- เปลี่ยน RP key: `bash myzcoin-deploy/set-rp-key.sh` (prompt แบบซ่อน → SSM → รัน update บน instance)
 
 ## ภาพรวม timeline
 

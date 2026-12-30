@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
+import { timingSafeEqual } from "node:crypto";
 import { ethers } from "ethers";
 import { loadConfig, type Config } from "./config";
 import { InMemoryChallengeStore, RedisChallengeStore, type ChallengeStore } from "./challengeStore";
@@ -72,6 +73,14 @@ export function createApp(deps: AppDeps) {
     res.set({ "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" });
     next();
   });
+  if (config.originSecret) {
+    const expected = Buffer.from(config.originSecret);
+    app.use((req, res, next) => {
+      const got = Buffer.from(req.get("x-origin-verify") ?? "");
+      if (got.length === expected.length && timingSafeEqual(got, expected)) return next();
+      res.status(403).json({ error: "forbidden" });
+    });
+  }
   app.use(cors(config.corsOrigins.length ? { origin: config.corsOrigins } : undefined));
   // World ID 3.0-era payloads can carry ~390 KB ProveKit proofs; keep headroom even though only 4.0 is accepted.
   app.use(express.json({ limit: "512kb" }));
