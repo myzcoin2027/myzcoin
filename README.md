@@ -8,6 +8,7 @@ Myzcoin is a token on **Arbitrum One** whose issuance is tied to human time. Eac
 - **App:** https://d2zv3901x64rgv.cloudfront.net/
 - **White paper:** [docs/whitepaper.md](docs/whitepaper.md)
 - **Release:** 1 January 2027, 00:00 (UTC+7)
+- **Contact:** myzcoin2027@gmail.com
 
 ## How it works
 

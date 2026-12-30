@@ -232,7 +232,11 @@ export function App({ config }: { config: MyzcoinConfig }) {
         <p>
           Contracts:{" "}
           <a href={link(config.tokenAddress)} target="_blank" rel="noreferrer">MYZ token</a> ·{" "}
-          <a href={link(config.protocolAddress)} target="_blank" rel="noreferrer">Protocol</a>
+          <a href={link(config.protocolAddress)} target="_blank" rel="noreferrer">Protocol</a> ·{" "}
+          <a href="https://github.com/myzcoin2027/myzcoin" target="_blank" rel="noreferrer">GitHub</a>
+        </p>
+        <p>
+          Contact: <a href="mailto:myzcoin2027@gmail.com">myzcoin2027@gmail.com</a>
         </p>
         <p className="muted">Unaudited experimental software. Nothing here is financial advice.</p>
       </footer>
