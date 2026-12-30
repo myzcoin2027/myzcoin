@@ -38,7 +38,7 @@ who lives it. The *z* is an *N* rotated 90° clockwise, like the hand of a clock
 
 ## 3. Issuance rules
 
-1. **Activation.** A wallet is activated once by passing a camera pulse check (§4) and paying **1 USDT**.
+1. **Activation.** A wallet is activated once by passing a camera pulse heuristic (§4) and paying **1 USDT**.
 2. **First mint.** After activation, the wallet may mint up to **60 MYZ** immediately: one hour of time.
 3. **Ongoing mint.** After the first mint, **1 MYZ accrues per full minute** since the wallet's last mint.
 4. **No rollover.** Every mint resets the clock. If you mint less than the amount accrued, the remainder is
@@ -50,7 +50,7 @@ who lives it. The *z* is an *N* rotated 90° clockwise, like the hand of a clock
 MYZ can be deposited into the protocol pool at most **1 MYZ per minute** (the same time ceiling, non-rollover).
 Withdrawals and ordinary transfers have **no cooldown**.
 
-## 4. Liveness check and attestation
+## 4. Camera pulse heuristic and attestation
 
 Myzcoin does not use any third-party identity (no World ID, no Orb, no passport, no KYC). Activation requires a
 signed attestation from the Myzcoin attestation service:
@@ -73,7 +73,9 @@ signed attestation from the Myzcoin attestation service:
 
 **This is not proof of a unique human.** Nothing stops one person from activating several wallets: each extra
 wallet costs 1 USDT, a fresh pulse check and a new wallet, and then mints at the same 1 MYZ per minute. The pulse
-check is a liveness heuristic computed in the browser, so a determined attacker can spoof it.
+check is a **camera pulse heuristic** computed in the browser. It is not face verification and not proof of
+liveness: it does not detect a face, and in testing a stationary palm held in the box was accepted on one of two
+phones. Other skin-coloured surfaces may pass too, and a determined attacker can spoof the data sent to the service.
 
 **Privacy.** No name, document or biometric template is collected. Raw vital signals and camera frames are not
 stored, and nothing about them goes on-chain. Only the salted `humanId` hash is recorded.
@@ -138,8 +140,8 @@ superseded and will be paused by the Safe before launch. Only the addresses in t
   still pays 1 USDT and mints at 1 MYZ per minute. The Safe can rotate the signer immediately.
 - **No Sybil resistance.** There is no proof of a unique human. One person can run many wallets, each paying
   1 USDT and minting 1 MYZ per minute, so supply growth is bounded by fees and time, not by population.
-- **Liveness heuristics are not identity proofs.** The camera pulse check raises the cost of automation, but it
-  cannot guarantee that a determined attacker is stopped.
+- **The camera pulse heuristic is not a liveness or identity proof.** It raises the cost of naive automation, but
+  it does not detect a face, a palm has been observed to pass, and a determined attacker can spoof it.
 - **Sequencer time.** On Arbitrum, `block.timestamp` is set by the sequencer within protocol bounds. Small
   deviations shift accrual by seconds. A large deviation could let wallets mint early by up to the deviation.
 - **No upgradeability.** The contracts cannot be upgraded. The emergency pause can stop further activation and

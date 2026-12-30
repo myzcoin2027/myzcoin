@@ -48,7 +48,7 @@ export function MyzcoinPanel(props: MyzcoinPanelProps) {
         <div>
           <p>
             Activate once for {activation.activationFeeLabel} and mint your first {formatMin(INITIAL_MINT_CAP)}. You
-            will do a 20-second camera pulse check (video never leaves your device). No ID, no sign-up, each wallet
+            will do a 20-second camera pulse heuristic (video never leaves your device; it is not an identity check). No ID, no sign-up, each wallet
             activates once.
           </p>
           <button onClick={activation.activate} disabled={!["idle", "error", "done"].includes(activation.step)}>

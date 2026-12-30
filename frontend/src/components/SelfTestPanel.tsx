@@ -18,7 +18,7 @@ interface Props {
 const STEP_LABEL = { challenge: "Preparing…", identity: "Preparing…", sampling: "Reading pulse…", checking: "Checking…" };
 type Step = keyof typeof STEP_LABEL | "idle";
 
-/** Rehearses the camera pulse check before launch. No payment, no proof, no on-chain transaction. */
+/** Rehearses the camera pulse heuristic before launch. No payment, no proof, no on-chain transaction. */
 export function SelfTestPanel({ account, backendUrl, verifyIdentity, collectVitalSamples }: Props) {
   const [step, setStep] = useState<Step>("idle");
   const [result, setResult] = useState<SelfTestResult | null>(null);
@@ -48,11 +48,11 @@ export function SelfTestPanel({ account, backendUrl, verifyIdentity, collectVita
     <section className="card">
       <h2>Try it before launch</h2>
       <p>
-        Rehearse the camera pulse check now. It does not use up your one-time activation. No payment, nothing is sent
+        Rehearse the camera pulse heuristic now. It does not use up your one-time activation. No payment, nothing is sent
         on-chain.
       </p>
       <button onClick={run} disabled={step !== "idle"}>
-        {step === "idle" ? "Test camera pulse check" : STEP_LABEL[step]}
+        {step === "idle" ? "Test camera pulse heuristic" : STEP_LABEL[step]}
       </button>
       {result && (
         <ul>
