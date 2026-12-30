@@ -11,7 +11,7 @@ Myzcoin (`MYZ`) is a token whose issuance is tied to the passage of human time. 
 the number of minutes in a 60-year human lifespan, multiplied by 1% of the world's population:
 
 $$
-\mathrm{MAX\_SUPPLY} = \underbrace{83{,}000{,}000}_{\text{1\% of }\sim8.3\text{B humans}} \times \underbrace{(60 \times 365 \times 24 \times 60)}_{31{,}536{,}000\text{ minutes}} = 2{,}617{,}488{,}000{,}000{,}000\ \text{MYZ}
+\mathrm{MAX\_SUPPLY} = \underbrace{(8{,}300{,}000{,}000 \times 1\%)}_{83{,}000{,}000\text{ humans}} \times \underbrace{(60 \times 365 \times 24 \times 60)}_{31{,}536{,}000\text{ minutes}} = 2{,}617{,}488{,}000{,}000{,}000\ \text{MYZ}
 $$
 
 That is approximately $2.62 \times 10^{15}$ MYZ, enforced on-chain and impossible to change.
