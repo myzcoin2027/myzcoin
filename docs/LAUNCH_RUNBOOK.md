@@ -20,7 +20,20 @@
 - [x] Safe ทำ batch `deployments/arbitrumOne-safe-tx-pause-legacy.json` แล้ว (protocol ชุดเดิม `paused() == true`)
 - [x] ~~World ID~~ เลิกใช้แล้ว (ต้องสแกนม่านตาด้วย Orb) — backend ผูก 1 การ activate ต่อ 1 wallet (`IDENTITY_PROVIDER=wallet`) + ตรวจชีพจรด้วยกล้อง
 
-## Hosting บน AWS (ap-south-1) — สถานะ
+## Hosting บน Render — สถานะ (ย้ายจาก AWS 30 ธ.ค. 2026)
+
+บัญชี AWS ถูก suspend (ขอเอกสารยืนยันตัวตน) จึงย้ายทั้งหมดมา Render ตาม `render.yaml`:
+
+- เว็บ (static site `myzcoin-app`): **https://myzcoin-app.onrender.com/**
+- API (`myzcoin-backend`, Docker, free, Singapore): **https://myzcoin-backend.onrender.com/health**
+- Redis: Key Value `myzcoin-redis` (free)
+- Secrets (`ATTESTATION_SIGNER_PRIVATE_KEY`, `HUMAN_ID_SALT`) ใส่ใน Render dashboard เท่านั้น
+- Signer ใหม่เป็น private key `0xA48E057aCa1f128B3951cEAE415fdB0002907AB4` (`ALLOW_LOCAL_SIGNER=true`) แทน KMS เดิม
+- [ ] Safe execute `deployments/arbitrumOne-safe-tx-rotate-attestation-signer.json` (on-chain ยังเป็น `0xD673…22b5` จนกว่าจะ execute)
+- Free plan หลับเมื่อไม่มีคนใช้ 15 นาที หน้าเว็บจะ ping `/health` ตอนโหลดเพื่อปลุก backend
+- Deploy ใหม่: เว็บ deploy อัตโนมัติเมื่อ push `main`; backend ต้องกด Manual Deploy ใน dashboard (`autoDeploy: false`)
+
+## Hosting บน AWS (ap-south-1) — เลิกใช้แล้ว (บัญชีถูก suspend)
 
 เว็บและ API ใช้ CloudFront เดียวกัน: **https://d2zv3901x64rgv.cloudfront.net/**
 (`/` = S3 เว็บ, `/auth/*` และ `/health` = EC2 `t4g.micro` `myzcoin-backend` พอร์ต 8787 ผ่าน Elastic IP)

@@ -5,7 +5,7 @@
 Myzcoin is a token on **Arbitrum One** whose issuance is tied to human time. Each activated wallet can mint
 **1 MYZ per minute**, and no one can mint faster than time itself. There is no pre-mine and no team allocation.
 
-- **App:** https://d2zv3901x64rgv.cloudfront.net/
+- **App:** https://myzcoin-app.onrender.com/
 - **White paper:** [docs/whitepaper.md](docs/whitepaper.md)
 - **Release:** 1 January 2027, 00:00 (UTC+7)
 - **Contact:** myzcoin2027@gmail.com
