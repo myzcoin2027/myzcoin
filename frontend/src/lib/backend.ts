@@ -35,12 +35,24 @@ export interface Attestation {
   attestationSigner: string;
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+/** Free hosting answers 502/503 (without CORS headers, so the browser reports a network error) while it wakes up. */
+export const COLD_START_RETRY_MS = [2000, 4000, 8000, 10000, 10000, 10000, 10000];
+
+export async function post<T>(url: string, body: unknown, retryDelaysMs: readonly number[] = COLD_START_RETRY_MS): Promise<T> {
+  let res: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if ((res.status !== 502 && res.status !== 503) || attempt >= retryDelaysMs.length) break;
+    } catch (err) {
+      if (attempt >= retryDelaysMs.length) throw new Error("Cannot reach the attestation server. Please try again in a minute.");
+    }
+    await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
+  }
   const json = (await res.json().catch(() => ({}))) as T & { error?: string; reason?: string };
   if (!res.ok) throw new Error(json.reason ? `${json.error}: ${json.reason}` : (json.error ?? `HTTP ${res.status}`));
   return json;

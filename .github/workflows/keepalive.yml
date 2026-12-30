@@ -1,6 +1,7 @@
 name: Keep attestation backend awake
 
-# Render free instances sleep after 15 idle minutes; a cold start takes about a minute.
+# Render free instances sleep after 15 idle minutes and answer 502 for ~20-60 s while waking, so retry for ~2 minutes.
+# GitHub may delay scheduled runs, so this reduces cold starts but cannot guarantee none.
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -13,4 +14,4 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.BACKEND_URL != '' }}
     steps:
-      - run: curl -fsS -m 90 --retry 2 "${{ vars.BACKEND_URL }}/health"
+      - run: curl -fsS -m 30 --retry 8 --retry-delay 15 --retry-all-errors "${{ vars.BACKEND_URL }}/health"
