@@ -28,8 +28,7 @@
 - [x] `infra/aws/deploy.sh` (รันใน CloudShell; idempotent) สร้าง ECR, SSM `/myzcoin/*`, role `myzcoin-ecs-execution`, ALB (รับเฉพาะ CloudFront + header ลับ), S3 + CloudFront
 - [x] KMS sign probe จริงด้วย task role `myzcoin-attestation-backend` ผ่าน (signer `0xD673…22b5`)
 - [x] เว็บโหลดได้และนับถอยหลังจาก `launchTime` บน mainnet; ALB เข้าตรงไม่ได้
-- [ ] **`WORLD_ID_RP_SIGNING_KEY` ผิด**: ค่าใน `backend/.env` เป็น address (20 bytes) ไม่ใช่ private key — backend จึงยัง start ไม่ได้ (service ตั้ง desired 0 ไว้)
-      → เอา RP signer private key จาก World Developer Portal (ถ้าไม่มีแล้วให้ rotate signing key) แล้วรันใน CloudShell: `bash ~/set-rp-key.sh` (พิมพ์ key แบบซ่อน, เก็บใน SSM, start service, ตรวจ `/health`)
+- [x] `WORLD_ID_RP_SIGNING_KEY` (private key) อยู่ใน SSM แล้ว; `/health` ok และลายเซ็น `rp_context` กู้ได้เป็น RP signer `0xbd32…231b` ตรงกับ portal
 - [ ] ทดสอบ World App proof จริง + กล้องจริงบนมือถือ ที่ URL ข้างบน
 - Deploy ใหม่หลังแก้โค้ด: `bash infra/aws/bundle.sh` → อัปโหลด `~/Downloads/myzcoin-deploy.tgz` ขึ้น CloudShell → `tar xzf myzcoin-deploy.tgz && bash myzcoin-deploy/deploy.sh`
 
