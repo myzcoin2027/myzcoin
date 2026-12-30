@@ -31,7 +31,8 @@
 - Signer ใหม่เป็น private key `0xA48E057aCa1f128B3951cEAE415fdB0002907AB4` (`ALLOW_LOCAL_SIGNER=true`) แทน KMS เดิม
 - [ ] Safe execute `deployments/arbitrumOne-safe-tx-rotate-attestation-signer.json` (on-chain ยังเป็น `0xD673…22b5` จนกว่าจะ execute)
 - Free plan หลับเมื่อไม่มีคนใช้ 15 นาที หน้าเว็บจะ ping `/health` ตอนโหลดเพื่อปลุก backend
-- Deploy ใหม่: เว็บ deploy อัตโนมัติเมื่อ push `main`; backend ต้องกด Manual Deploy ใน dashboard (`autoDeploy: false`)
+- Deploy ใหม่: Render ไม่ได้ต่อ GitHub App (ใช้ public repo URL) จึงไม่ deploy อัตโนมัติ — push `main` แล้วกด Manual Deploy → Deploy latest commit ใน dashboard ทั้ง `myzcoin-app` และ `myzcoin-backend`
+- Keep-alive: GitHub Actions `keepalive.yml` ping `/health` ทุก ~10 นาที (GitHub อาจเลื่อนรอบ) และหน้าเว็บ retry ระหว่าง backend ตื่น (502 ~20–60 วินาที)
 
 ## Hosting บน AWS (ap-south-1) — เลิกใช้แล้ว (บัญชีถูก suspend)
 
