@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { RppgEstimator, estimateBpm, roiRect, roiStats, skinFraction } from "../src/lib/rppg";
 
 type Rgb = [number, number, number];
@@ -116,4 +117,29 @@ test("roiRect is a centred portrait face box on both laptop (landscape) and phon
     assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1);
     assert.ok(r.w * w >= w * 0.3, `${w}x${h} too narrow`);
   }
+});
+
+/** Replays a recorded debug trace ([ms, R, G, B] per frame) through the estimator; returns when 20 readings were accepted. */
+function replay(file: string): { good: number; reached: number | null } {
+  const { trace } = JSON.parse(readFileSync(new URL(`./fixtures/${file}`, import.meta.url), "utf8")) as { trace: number[][] };
+  const est = new RppgEstimator();
+  let next = 500;
+  let good = 0;
+  let reached: number | null = null;
+  for (const [t, r, g, b] of trace) {
+    if (r < 5) continue; // camera warm-up frames
+    est.push(t, [r, g, b], 1);
+    if (t >= next) {
+      if (est.read()?.ok && ++good === 20) reached = t;
+      next = t + 500;
+    }
+  }
+  return { good, reached };
+}
+
+test("recorded MacBook captures: a real face reaches 20 pulse readings in ~30 s; a waved palm does not", () => {
+  const face = replay("macbook-face.json");
+  assert.ok(face.reached !== null && face.reached <= 32_000, `face reached 20 at ${face.reached}`);
+  // Skin gate ignored here (skin=1): the spectral gates alone must reject the palm session.
+  assert.ok(replay("macbook-palm.json").good < 10);
 });

@@ -9,7 +9,7 @@ export const RPPG_MAX_BPM = 180;
 const RESAMPLE_HZ = 30;
 /**
  * Minimum spectral peak quality (peak power / mean in-band power) for a reading to count as a pulse.
- * Measured on the POS signal over a 10 s window: camera noise with no pulse scores ~3-8; a visible pulse ~10-15.
+ * Measured on the POS signal over a 12 s window: camera noise with no pulse scores ~3-9; a visible pulse ~10-15 (real MacBook face: 7-13).
  */
 export const RPPG_MIN_QUALITY = 9;
 /** Minimum fraction of skin-coloured pixels in the face region (rejects empty scenes, ceilings, tables; measured ≤0.28 with no face). */
@@ -184,7 +184,7 @@ export class RppgEstimator {
   private smoothed: number | null = null;
   private lastRaw: number | null = null;
 
-  constructor(private readonly windowMs = 10_000) {}
+  constructor(private readonly windowMs = 12_000) {}
 
   /** `rgb` is the mean colour of the skin pixels in the face region; `skin` its skin fraction. */
   push(tMs: number, rgb: [number, number, number], skin = 1): void {
