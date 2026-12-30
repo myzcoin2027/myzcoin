@@ -1,4 +1,4 @@
-# Render Blueprint: Myzcoin attestation backend + Redis-compatible Key Value (free plans).
+# Render Blueprint: Myzcoin web app (static) + attestation backend + Redis-compatible Key Value (free plans).
 # Secrets (HUMAN_ID_SALT, ATTESTATION_SIGNER_PRIVATE_KEY) are entered in the Render dashboard, never committed.
 services:
   - type: web
@@ -20,7 +20,7 @@ services:
       - key: VITAL_CHECK
         value: required
       - key: CORS_ORIGINS
-        value: https://myzcoin2027.github.io
+        value: https://myzcoin-app.onrender.com,https://myzcoin2027.github.io
       - key: TRUST_PROXY
         value: "1"
       - key: CHALLENGE_TTL_SECONDS
@@ -40,6 +40,21 @@ services:
           type: keyvalue
           name: myzcoin-redis
           property: connectionString
+
+  - type: web
+    name: myzcoin-app
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm test && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_NETWORK
+        value: arbitrumOne
+      # Public URL of myzcoin-backend; update if Render assigns a suffixed hostname.
+      - key: VITE_BACKEND_URL
+        value: https://myzcoin-backend.onrender.com
 
   - type: keyvalue
     name: myzcoin-redis

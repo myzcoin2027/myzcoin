@@ -62,6 +62,10 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [vitals, setVitals] = useState<CaptureProgress | null>(null);
   const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
+  // Wake the attestation backend (free hosting sleeps when idle) while the visitor connects a wallet.
+  useEffect(() => {
+    fetch(`${config.backendUrl}/health`).catch(() => {});
+  }, [config.backendUrl]);
   // `?debug=1` only works in `vite dev` or builds made with VITE_VITALS_DEBUG=1; production ignores it.
   const debug =
     (import.meta.env.DEV || import.meta.env.VITE_VITALS_DEBUG === "1") &&
