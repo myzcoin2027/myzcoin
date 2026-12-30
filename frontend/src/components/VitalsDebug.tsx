@@ -21,8 +21,8 @@ export function VitalsDebug({
   useEffect(() => {
     const c = view.current;
     if (!c || !roi || !roi.width) return;
-    c.width = 240;
-    c.height = Math.round((240 * roi.height) / roi.width);
+    c.height = 240;
+    c.width = Math.round((240 * roi.width) / roi.height);
     c.getContext("2d")?.drawImage(roi, 0, 0, c.width, c.height);
   }, [latest, roi]);
 
@@ -51,7 +51,7 @@ export function VitalsDebug({
               `fps      ${latest.fps}`,
               `video    ${latest.videoW}x${latest.videoH}`,
               `rgb      ${latest.rgb.join(" / ")}`,
-              `skin     ${latest.skin} (avg ${latest.skinAvg ?? "-"}, need >= 0.5)`,
+              `skin     ${latest.skin} (avg ${latest.skinAvg ?? "-"}, need >= 0.35)`,
               `quality  ${latest.quality ?? "-"} (need >= 9)`,
               `raw bpm  ${latest.rawBpm ?? "-"} ${latest.stable === null ? "" : latest.stable ? "stable" : "jumping"}${latest.edge ? " (band edge: drift)" : ""}`,
               `ok       ${latest.ok ? "YES" : "no"}`,

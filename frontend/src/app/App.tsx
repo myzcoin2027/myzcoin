@@ -7,7 +7,7 @@ import { PoolPanel } from "../components/PoolPanel";
 import { SelfTestPanel } from "../components/SelfTestPanel";
 import { VitalsDebug, type DebugRow } from "../components/VitalsDebug";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
-import { RPPG_TARGET_SAMPLES, captureVitalSamples, type CaptureProgress } from "../lib/rppg";
+import { RPPG_TARGET_SAMPLES, captureVitalSamples, roiRect, type CaptureProgress } from "../lib/rppg";
 import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
 import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
@@ -65,6 +65,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const debug = typeof location !== "undefined" && new URLSearchParams(location.search).has("debug");
   const [debugLatest, setDebugLatest] = useState<DebugRow | null>(null);
   const [debugLog, setDebugLog] = useState<DebugRow[]>([]);
+  const [videoSize, setVideoSize] = useState<[number, number]>([0, 0]);
   const [debugRoi, setDebugRoi] = useState<HTMLCanvasElement | null>(null);
   const [debugTrace, setDebugTrace] = useState<[number, number, number, number][]>([]);
 
@@ -194,16 +195,25 @@ export function App({ config }: { config: MyzcoinConfig }) {
       {wallet.error && <p role="alert">{wallet.error}</p>}
 
       <section className={`card vitals ${vitals ? "" : "hidden"}`} aria-hidden={!vitals}>
-        <p>Face the camera in good light and keep still. Video never leaves your device.</p>
-        <div className={debug ? "video-wrap debug-video" : "video-wrap"}>
-          <video ref={videoRef} muted playsInline />
-          {debug && <div className="roi-box" />}
+        <p>Fit your face inside the yellow box, in good even light, and keep still. Video never leaves your device.</p>
+        <div className="video-wrap">
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            onLoadedMetadata={(e) => setVideoSize([e.currentTarget.videoWidth, e.currentTarget.videoHeight])}
+            onResize={(e) => setVideoSize([e.currentTarget.videoWidth, e.currentTarget.videoHeight])}
+          />
+          {vitals && (() => {
+            const r = roiRect(videoSize[0], videoSize[1]);
+            return <div className="roi-box" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }} />;
+          })()}
         </div>
         {vitals && (
           <p>
             {Math.min(100, Math.round((vitals.good / RPPG_TARGET_SAMPLES) * 100))}% ·{" "}
             {vitals.issue === "no_face"
-              ? "no face detected: fill the frame with your face"
+              ? "no face detected: move closer so your face fills the yellow box"
               : vitals.issue === "no_pulse"
                 ? "searching for pulse… keep still, good light"
                 : `pulse ${vitals.bpm ? `${vitals.bpm} bpm` : "reading…"}`}

@@ -12,8 +12,8 @@ const RESAMPLE_HZ = 30;
  * Measured on the POS signal over a 10 s window: camera noise with no pulse scores ~3-8; a visible pulse ~10-15.
  */
 export const RPPG_MIN_QUALITY = 9;
-/** Minimum fraction of skin-coloured pixels in the face region (rejects empty scenes, ceilings, tables). */
-export const RPPG_MIN_SKIN = 0.5;
+/** Minimum fraction of skin-coloured pixels in the face region (rejects empty scenes, ceilings, tables; measured ≤0.28 with no face). */
+export const RPPG_MIN_SKIN = 0.35;
 /** Consecutive raw estimates of a real pulse stay close; noise peaks jump around the band. */
 const RPPG_MAX_RAW_STEP_BPM = 10;
 
@@ -224,6 +224,20 @@ export class RppgEstimator {
   }
 }
 
+/**
+ * Analysed face region as fractions of the frame: a portrait 3:4 box (forehead to chin) centred slightly above the
+ * middle, sized from the frame height so it stays portrait on landscape (laptop) and portrait (phone) cameras.
+ * Horizontally centred, so it is the same on the mirrored preview.
+ */
+export function roiRect(videoW: number, videoH: number): { x: number; y: number; w: number; h: number } {
+  if (!videoW || !videoH) return { x: 0.29, y: 0.075, w: 0.42, h: 0.75 };
+  const hPx = videoH * 0.75;
+  const wPx = Math.min(videoW * 0.8, hPx * 0.75);
+  const w = wPx / videoW;
+  const h = hPx / videoH;
+  return { x: (1 - w) / 2, y: Math.max(0, 0.45 - h / 2), w, h };
+}
+
 /** Pulse samples needed before the capture can finish. */
 export const RPPG_TARGET_SAMPLES = 20;
 
@@ -310,12 +324,12 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
         const w = video.videoWidth;
         const h = video.videoHeight;
         if (w && h) {
-          // Forehead/cheek band in the centre of a selfie frame.
-          const sw = Math.floor(w * 0.3);
-          const sh = Math.floor(h * 0.2);
+          const rect = roiRect(w, h);
+          const sw = Math.floor(w * rect.w);
+          const sh = Math.floor(h * rect.h);
           canvas.width = sw;
           canvas.height = sh;
-          ctx.drawImage(video, Math.floor(w * 0.35), Math.floor(h * 0.2), sw, sh, 0, 0, sw, sh);
+          ctx.drawImage(video, Math.floor(w * rect.x), Math.floor(h * rect.y), sw, sh, 0, 0, sw, sh);
           const px = ctx.getImageData(0, 0, sw, sh).data;
           const roi = roiStats(px);
           lastRgb = roi.rgb;

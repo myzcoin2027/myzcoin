@@ -38,7 +38,7 @@ export const DEFAULT_VITAL_RULES: VitalSignalRules = {
   maxBpmStdDev: 25,
   maxBpmStep: 20,
   minQuality: 9,
-  minSkin: 0.5,
+  minSkin: 0.35,
   clockSkewMs: 5_000,
 };
 

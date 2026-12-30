@@ -14,7 +14,7 @@ button.primary, section > div > button:first-of-type { background: #2f6feb; colo
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 [role="alert"] { color: #d1242f; }
 .account { font-size: 0.85rem; word-break: break-all; }
-.vitals video { width: 100%; max-height: 320px; border-radius: 8px; transform: scaleX(-1); background: #000; }
+.vitals video { display: block; width: auto; max-width: 100%; max-height: 60vh; border-radius: 8px; transform: scaleX(-1); background: #000; }
 .hidden { display: none; }
 footer { margin-top: 32px; font-size: 0.85rem; }
 .button-link { display: block; text-align: center; padding: 10px 14px; margin: 8px 0; border-radius: 8px; background: #2f6feb; color: white; text-decoration: none; }
@@ -22,7 +22,6 @@ footer { margin-top: 32px; font-size: 0.85rem; }
 .debug canvas { display: block; width: 240px; border: 2px solid #f0b400; border-radius: 4px; }
 .debug pre { font-size: 12px; line-height: 1.4; margin: 0; white-space: pre; }
 .debug textarea { width: 100%; font-size: 10px; margin-top: 8px; }
-.video-wrap { position: relative; }
-.debug-video video { max-height: none; display: block; }
-/* Matches the analysed band in captureVitalSamples: x 35-65%, y 20-40% (horizontally centred, so mirroring is safe). */
-.roi-box { position: absolute; left: 35%; width: 30%; top: 20%; height: 20%; border: 2px solid #f0b400; pointer-events: none; }
+/* Wrapper hugs the video so the face guide (roiRect, set inline) lines up with the analysed region. */
+.video-wrap { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+.roi-box { position: absolute; border: 2px solid #f0b400; border-radius: 12px; pointer-events: none; }

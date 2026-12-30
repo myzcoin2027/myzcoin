@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RppgEstimator, estimateBpm, roiStats, skinFraction } from "../src/lib/rppg";
+import { RppgEstimator, estimateBpm, roiRect, roiStats, skinFraction } from "../src/lib/rppg";
 
 type Rgb = [number, number, number];
 /** Skin-tone RGB with a blood-volume pulse (strongest in green), brightness/exposure drift and sensor noise. */
@@ -106,4 +106,14 @@ test("skinFraction separates skin tones from grey/white/dark scenes", () => {
   const fill = (rgb: number[]) => Array.from({ length: 400 }, (_, i) => (i % 4 === 3 ? 255 : rgb[i % 4]));
   for (const tone of [[224, 172, 140], [198, 134, 66], [141, 85, 36], [255, 219, 172]]) assert.ok(skinFraction(fill(tone)) > 0.9, `${tone}`);
   for (const bg of [[200, 200, 200], [250, 250, 250], [10, 10, 10], [60, 90, 160], [80, 140, 70]]) assert.equal(skinFraction(fill(bg)), 0, `${bg}`);
+});
+
+test("roiRect is a centred portrait face box on both laptop (landscape) and phone (portrait) cameras", () => {
+  for (const [w, h] of [[640, 480], [1280, 720], [480, 640], [720, 1280]]) {
+    const r = roiRect(w, h);
+    assert.ok(r.h * h > r.w * w, `${w}x${h} not portrait`);
+    assert.ok(Math.abs(r.x + r.w / 2 - 0.5) < 1e-9);
+    assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1);
+    assert.ok(r.w * w >= w * 0.3, `${w}x${h} too narrow`);
+  }
 });
