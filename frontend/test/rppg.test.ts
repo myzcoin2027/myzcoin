@@ -143,3 +143,10 @@ test("recorded MacBook captures: a real face reaches 20 pulse readings in ~30 s;
   // Skin gate ignored here (skin=1): the spectral gates alone must reject the palm session.
   assert.ok(replay("macbook-palm.json").good < 10);
 });
+
+test("recorded Samsung S25+ (in-app webview, ~17 fps): a face passes; the back of a fist does not", () => {
+  // The recording stops when the live capture hit 20 (~28 s); replay timing differs slightly.
+  const face = replay("s25-face.json");
+  assert.ok(face.good >= 18, `face accepted ${face.good}`);
+  assert.ok(replay("s25-fist.json").good < 10);
+});
