@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from "react";
+import type { RppgDebug } from "../lib/rppg";
+
+export type DebugRow = Omit<RppgDebug, "roi">;
+
+/** On-screen pulse-check diagnostics (enabled with ?debug=1) so a test can be screen-recorded. */
+export function VitalsDebug({ latest, log, roi }: { latest: DebugRow | null; log: DebugRow[]; roi: HTMLCanvasElement | null }) {
+  const view = useRef<HTMLCanvasElement>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  useEffect(() => {
+    const c = view.current;
+    if (!c || !roi || !roi.width) return;
+    c.width = 240;
+    c.height = Math.round((240 * roi.height) / roi.width);
+    c.getContext("2d")?.drawImage(roi, 0, 0, c.width, c.height);
+  }, [latest, roi]);
+
+  const text = JSON.stringify({ userAgent: navigator.userAgent, rows: log });
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("Copied");
+    } catch {
+      setCopied("Copy failed: select the text below and copy it manually");
+    }
+  };
+
+  return (
+    <section className="card debug">
+      <h3>Pulse check debug</h3>
+      <div className="debug-row">
+        <div>
+          <small>Analysed region</small>
+          <canvas ref={view} />
+        </div>
+        {latest && (
+          <pre>
+            {[
+              `t        ${(latest.t / 1000).toFixed(1)} s`,
+              `fps      ${latest.fps}`,
+              `video    ${latest.videoW}x${latest.videoH}`,
+              `rgb      ${latest.rgb.join(" / ")}`,
+              `skin     ${latest.skin} (avg ${latest.skinAvg ?? "-"}, need >= 0.5)`,
+              `quality  ${latest.quality ?? "-"} (need >= 9)`,
+              `raw bpm  ${latest.rawBpm ?? "-"} ${latest.stable === null ? "" : latest.stable ? "stable" : "jumping"}`,
+              `ok       ${latest.ok ? "YES" : "no"}`,
+              `samples  ${latest.good} / 24`,
+            ].join("\n")}
+          </pre>
+        )}
+      </div>
+      {log.length > 0 && (
+        <>
+          <button onClick={copy}>Copy log ({log.length} rows)</button>
+          {copied && <p>{copied}</p>}
+          <textarea readOnly value={text} rows={4} onFocus={(e) => e.currentTarget.select()} />
+        </>
+      )}
+    </section>
+  );
+}

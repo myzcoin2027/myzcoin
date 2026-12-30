@@ -5,6 +5,7 @@ import { useWallet } from "../hooks/useWallet";
 import { MyzcoinPanel } from "../components/MyzcoinPanel";
 import { PoolPanel } from "../components/PoolPanel";
 import { SelfTestPanel } from "../components/SelfTestPanel";
+import { VitalsDebug, type DebugRow } from "../components/VitalsDebug";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { RPPG_TARGET_SAMPLES, captureVitalSamples, type CaptureProgress } from "../lib/rppg";
 import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
@@ -61,6 +62,10 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [vitals, setVitals] = useState<CaptureProgress | null>(null);
   const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
+  const debug = typeof location !== "undefined" && new URLSearchParams(location.search).has("debug");
+  const [debugLatest, setDebugLatest] = useState<DebugRow | null>(null);
+  const [debugLog, setDebugLog] = useState<DebugRow[]>([]);
+  const [debugRoi, setDebugRoi] = useState<HTMLCanvasElement | null>(null);
 
   const verifyIdentity = useCallback(async (challenge: Challenge): Promise<IdentityEvidence> => {
     return challenge.identity.provider === "dev" ? { subjectId: devSubjectId() } : {};
@@ -69,16 +74,24 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const collectVitalSamples = useCallback(async (): Promise<VitalSample[]> => {
     if (!videoRef.current) throw new Error("Camera view is not ready.");
     setVitals({ elapsedMs: 0, good: 0, bpm: null, issue: null });
+    if (debug) setDebugLog([]);
     try {
       return await captureVitalSamples({
         video: videoRef.current,
         durationMs: 20_000,
         onProgress: setVitals,
+        onDebug: debug
+          ? ({ roi, ...row }) => {
+              setDebugRoi(roi);
+              setDebugLatest(row);
+              setDebugLog((l) => [...l, row]);
+            }
+          : undefined,
       });
     } finally {
       setVitals(null);
     }
-  }, []);
+  }, [debug]);
 
   const faucet = async () => {
     if (!wallet.provider) return;
@@ -180,7 +193,10 @@ export function App({ config }: { config: MyzcoinConfig }) {
 
       <section className={`card vitals ${vitals ? "" : "hidden"}`} aria-hidden={!vitals}>
         <p>Face the camera in good light and keep still. Video never leaves your device.</p>
-        <video ref={videoRef} muted playsInline />
+        <div className={debug ? "video-wrap debug-video" : "video-wrap"}>
+          <video ref={videoRef} muted playsInline />
+          {debug && <div className="roi-box" />}
+        </div>
         {vitals && (
           <p>
             {Math.min(100, Math.round((vitals.good / RPPG_TARGET_SAMPLES) * 100))}% ·{" "}
@@ -192,6 +208,8 @@ export function App({ config }: { config: MyzcoinConfig }) {
           </p>
         )}
       </section>
+
+      {debug && <VitalsDebug latest={debugLatest} log={debugLog} roi={debugRoi} />}
 
       <footer>
         <p>

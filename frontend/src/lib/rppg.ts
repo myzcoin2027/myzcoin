@@ -101,6 +101,10 @@ export interface RppgReading {
   skin: number;
   /** True only when a face is in view and a stable pulse is detected. */
   ok: boolean;
+  /** Unsmoothed spectral peak of this window. */
+  raw: number;
+  /** Raw peak within RPPG_MAX_RAW_STEP_BPM of the previous one. */
+  stable: boolean;
 }
 
 /** Rolling estimator: feed colour means per frame, read a gated, smoothed BPM every ~500 ms. */
@@ -136,7 +140,7 @@ export class RppgEstimator {
     const ok = stable && est.quality >= RPPG_MIN_QUALITY && skin >= RPPG_MIN_SKIN;
     if (!ok) {
       this.smoothed = null;
-      return { bpm: est.bpm, quality: est.quality, skin, ok: false };
+      return { bpm: est.bpm, quality: est.quality, skin, ok: false, raw: est.bpm, stable };
     }
     if (this.smoothed === null) this.smoothed = est.bpm;
     else {
@@ -144,7 +148,7 @@ export class RppgEstimator {
       const step = Math.max(-8, Math.min(8, est.bpm - this.smoothed));
       this.smoothed += 0.4 * step;
     }
-    return { bpm: Math.round(this.smoothed * 10) / 10, quality: est.quality, skin, ok: true };
+    return { bpm: Math.round(this.smoothed * 10) / 10, quality: est.quality, skin, ok: true, raw: est.bpm, stable };
   }
 }
 
@@ -160,12 +164,35 @@ export interface CaptureProgress {
   issue: "no_face" | "no_pulse" | null;
 }
 
+/** Diagnostics emitted every ~500 ms when `onDebug` is set (for on-screen debugging / recorded test logs). */
+export interface RppgDebug {
+  /** ms since capture start. */
+  t: number;
+  fps: number;
+  videoW: number;
+  videoH: number;
+  /** Mean R, G, B of the analysed region (latest frame). */
+  rgb: [number, number, number];
+  /** Skin fraction of the latest frame. */
+  skin: number;
+  /** Mean skin fraction over the estimator window (gate uses this). */
+  skinAvg: number | null;
+  quality: number | null;
+  rawBpm: number | null;
+  stable: boolean | null;
+  ok: boolean;
+  good: number;
+  /** The analysed region (forehead/cheek band) as drawn this frame. */
+  roi: HTMLCanvasElement;
+}
+
 export interface CaptureOptions {
   video: HTMLVideoElement;
   /** Minimum capture time; capture continues (up to `maxDurationMs`) until enough pulse samples are collected. */
   durationMs?: number;
   maxDurationMs?: number;
   onProgress?: (p: CaptureProgress) => void;
+  onDebug?: (d: RppgDebug) => void;
   signal?: AbortSignal;
 }
 
@@ -174,7 +201,7 @@ export interface CaptureOptions {
  * (~every 500 ms) for the backend's VitalSignalEngine. Frames never leave the device.
  */
 export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSample[]> {
-  const { video, durationMs = 20_000, maxDurationMs = 45_000, onProgress, signal } = opts;
+  const { video, durationMs = 20_000, maxDurationMs = 45_000, onProgress, onDebug, signal } = opts;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera is not available in this browser.");
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
@@ -194,6 +221,11 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
 
     const start = Date.now();
     let nextSample = start + 500;
+    let frames = 0;
+    let fpsSince = start;
+    let fps = 0;
+    let lastRgb: [number, number, number] = [0, 0, 0];
+    let lastSkin = 0;
     await new Promise<void>((resolve, reject) => {
       const frame = () => {
         if (signal?.aborted) return reject(new Error("Vital capture cancelled."));
@@ -209,9 +241,19 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
           canvas.height = sh;
           ctx.drawImage(video, Math.floor(w * 0.35), Math.floor(h * 0.2), sw, sh, 0, 0, sw, sh);
           const px = ctx.getImageData(0, 0, sw, sh).data;
+          let r = 0;
           let g = 0;
-          for (let i = 1; i < px.length; i += 4) g += px[i];
-          estimator.push(now, g / (px.length / 4), skinFraction(px));
+          let b = 0;
+          for (let i = 0; i + 2 < px.length; i += 4) {
+            r += px[i];
+            g += px[i + 1];
+            b += px[i + 2];
+          }
+          const n = px.length / 4;
+          lastRgb = [r / n, g / n, b / n];
+          lastSkin = skinFraction(px);
+          estimator.push(now, g / n, lastSkin);
+          frames++;
         }
         if (now >= nextSample) {
           const est = estimator.read();
@@ -219,6 +261,26 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
           if (est && ok) {
             samples.push({ t: now, bpm: est.bpm, q: Math.round(est.quality * 100) / 100, skin: Math.round(est.skin * 100) / 100 });
           }
+          if (now - fpsSince >= 1000) {
+            fps = (frames * 1000) / (now - fpsSince);
+            frames = 0;
+            fpsSince = now;
+          }
+          onDebug?.({
+            t: now - start,
+            fps: Math.round(fps * 10) / 10,
+            videoW: w,
+            videoH: h,
+            rgb: lastRgb.map((v) => Math.round(v * 10) / 10) as [number, number, number],
+            skin: Math.round(lastSkin * 100) / 100,
+            skinAvg: est ? Math.round(est.skin * 100) / 100 : null,
+            quality: est ? Math.round(est.quality * 100) / 100 : null,
+            rawBpm: est?.raw ?? null,
+            stable: est?.stable ?? null,
+            ok,
+            good: samples.length,
+            roi: canvas,
+          });
           onProgress?.({
             elapsedMs: now - start,
             good: samples.length,
