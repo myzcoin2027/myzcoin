@@ -7,6 +7,7 @@ import { MyzcoinPanel } from "../components/MyzcoinPanel";
 import { PoolPanel } from "../components/PoolPanel";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { captureVitalSamples } from "../lib/rppg";
+import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
 import type { Challenge, IdentityContext, IdentityEvidence, VitalSample } from "../lib/backend";
 
 type WorldIdContext = Extract<IdentityContext, { provider: "worldid" }>;
@@ -142,7 +143,22 @@ export function App({ config }: { config: MyzcoinConfig }) {
 
       {!wallet.hasWallet ? (
         <section className="card">
-          <p>Install an EVM wallet such as MetaMask to continue.</p>
+          {isMobileBrowser(navigator.userAgent) ? (
+            <>
+              <p>This browser has no wallet. Open this page inside your wallet app:</p>
+              {walletDeepLinks(window.location.href).map((l) => (
+                <a key={l.name} className="button-link" href={l.href} rel="noopener noreferrer">
+                  Open in {l.name}
+                </a>
+              ))}
+              <p className="muted">Or copy this page link into your wallet's built-in browser.</p>
+            </>
+          ) : (
+            <p>
+              Install an EVM wallet such as{" "}
+              <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a> to continue.
+            </p>
+          )}
         </section>
       ) : !wallet.account ? (
         <section className="card">

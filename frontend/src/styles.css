@@ -17,3 +17,4 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .vitals video { width: 100%; max-height: 320px; border-radius: 8px; transform: scaleX(-1); background: #000; }
 .hidden { display: none; }
 footer { margin-top: 32px; font-size: 0.85rem; }
+.button-link { display: block; text-align: center; padding: 10px 14px; margin: 8px 0; border-radius: 8px; background: #2f6feb; color: white; text-decoration: none; }
