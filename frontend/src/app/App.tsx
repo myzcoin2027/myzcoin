@@ -128,6 +128,26 @@ export function App({ config }: { config: MyzcoinConfig }) {
         </p>
       </header>
 
+      <section className="card fee">
+        <p>
+          <strong>
+            Activation fee: 1 {config.testnet ? "test USDT" : "USDT0"} on {config.chainName}
+          </strong>
+        </p>
+        <p>
+          {config.testnet ? "Test USDT" : "USDT0 (USD₮0)"} contract:{" "}
+          <a href={link(config.usdtAddress)} target="_blank" rel="noreferrer">
+            <code>{config.usdtAddress}</code>
+          </a>
+        </p>
+        {!config.testnet && (
+          <p className="muted">
+            Only USDT0 at this address on Arbitrum One is accepted. USDT on Ethereum, BNB Chain, Tron or any other
+            network will not work. Keep a little ETH on Arbitrum One for gas.
+          </p>
+        )}
+      </section>
+
       {countdown && (
         <section className="card launch">
           <p>

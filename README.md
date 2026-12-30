@@ -10,9 +10,16 @@ Myzcoin is a token on **Arbitrum One** whose issuance is tied to human time. Eac
 - **Release:** 1 January 2027, 00:00 (UTC+7)
 - **Contact:** myzcoin2027@gmail.com
 
+## Activation fee
+
+> **1 USDT0 on Arbitrum One** — token contract [`0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9`](https://arbiscan.io/token/0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9)
+>
+> Only USDT0 at this address on Arbitrum One is accepted. USDT on Ethereum, BNB Chain, Tron or any other network
+> will not work. Keep a little ETH on Arbitrum One for gas.
+
 ## How it works
 
-1. Activate a wallet once: pass a camera pulse heuristic (video never leaves your device) and pay 1 USDT.
+1. Activate a wallet once: pass a camera pulse heuristic (video never leaves your device) and pay 1 USDT0.
 2. Mint up to 60 MYZ immediately, then 1 MYZ per full minute since your last mint. Unclaimed time does not roll over.
 3. Max supply: 83,000,000 × 31,536,000 minutes = 2,617,488,000,000,000 MYZ, fixed on-chain.
 

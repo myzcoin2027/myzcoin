@@ -38,7 +38,8 @@ who lives it. The *z* is an *N* rotated 90° clockwise, like the hand of a clock
 
 ## 3. Issuance rules
 
-1. **Activation.** A wallet is activated once by passing a camera pulse heuristic (§4) and paying **1 USDT**.
+1. **Activation.** A wallet is activated once by passing a camera pulse heuristic (§4) and paying **1 USDT0 on Arbitrum One**
+   (token contract [`0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9`](https://arbiscan.io/token/0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9)). USDT on any other network or at any other address is not accepted.
 2. **First mint.** After activation, the wallet may mint up to **60 MYZ** immediately: one hour of time.
 3. **Ongoing mint.** After the first mint, **1 MYZ accrues per full minute** since the wallet's last mint.
 4. **No rollover.** Every mint resets the clock. If you mint less than the amount accrued, the remainder is

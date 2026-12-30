@@ -20,7 +20,7 @@ const STEP_LABELS: Record<string, string> = {
   identity: "Preparing…",
   sampling: "Reading your pulse…",
   attesting: "Issuing human proof…",
-  approving: "Approve 1 USDT in wallet…",
+  approving: "Approve the 1 USDT0 fee in wallet…",
   activating: "Confirm activation in wallet…",
   done: "Activated",
 };
@@ -47,7 +47,7 @@ export function MyzcoinPanel(props: MyzcoinPanelProps) {
       {!mint.activated ? (
         <div>
           <p>
-            Activate once for {activation.activationFeeLabel} and mint your first {formatMin(INITIAL_MINT_CAP)}. You
+            Activate once for {props.config.testnet ? activation.activationFeeLabel : "1 USDT0 on Arbitrum One"} and mint your first {formatMin(INITIAL_MINT_CAP)}. You
             will do a 20-second camera pulse heuristic (video never leaves your device; it is not an identity check). No ID, no sign-up, each wallet
             activates once.
           </p>
