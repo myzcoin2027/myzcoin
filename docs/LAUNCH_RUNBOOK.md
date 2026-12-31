@@ -47,7 +47,7 @@
 - [x] backend ปฏิเสธทุก request ที่ไม่มี header `X-Origin-Verify` ที่ถูกต้อง (`ORIGIN_VERIFY_SECRET` = SSM `/myzcoin/ORIGIN_SECRET`)
 - [x] ย้ายจาก ALB + ECS Fargate (~$45/เดือน) มา EC2 (~$11/เดือน); `infra/aws/teardown-fargate.sh` ลบ ECS, ALB, ECR, log group และ execution role
 - [x] เอา World ID ออก: deploy.sh ตั้ง `IDENTITY_PROVIDER=wallet`, ลบ `WORLD_ID_*` จาก public env และลบ SSM `/myzcoin/WORLD_ID_RP_SIGNING_KEY`
-- [ ] ทดสอบกล้องจริงบนมือถือ (ปุ่ม "Test camera pulse check") ที่ URL ข้างบน
+- [x] ทดสอบกล้องจริง (ปุ่ม "Test camera pulse heuristic") บน https://myzcoin-app.onrender.com/ ผ่านทั้ง MacBook และ S25+ (31 ธ.ค. 2026)
 - Deploy ใหม่หลังแก้โค้ด: `bash infra/aws/bundle.sh` → อัปโหลด `~/Downloads/myzcoin-deploy.tgz` ขึ้น CloudShell → `tar xzf myzcoin-deploy.tgz && bash myzcoin-deploy/deploy.sh`
 - ดู log / เข้าเครื่อง (ไม่มี SSH): `aws ssm start-session --target <INSTANCE_ID>` แล้ว `sudo journalctl -u myzcoin-backend -n 100`
 
