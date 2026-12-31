@@ -135,9 +135,24 @@ export function App({ config }: { config: MyzcoinConfig }) {
       <section className="card fee">
         <p>
           <strong>
-            Activation fee: 1 {config.testnet ? "test USDT" : "USDT0"} on {config.chainName}
+            Activation fee: 1 {config.testnet ? "test USDT" : "USDT0"} on {config.chainName} + a little ETH for gas
           </strong>
         </p>
+        <ul className="fee-needs">
+          <li>
+            <strong>1 {config.testnet ? "test USDT" : "USDT0"}</strong>: the one-time fee (70% to liquidity, 30% to
+            treasury).
+          </li>
+          <li>
+            <strong>About 0.0001 ETH</strong> on {config.chainName}: network gas for two transactions (approve +
+            activate), usually under $0.05.
+          </li>
+          <li>
+            No ETH? Some wallets (e.g. MetaMask) offer to pay gas in USDT0 and add a service fee of about $0.12 per
+            transaction. In that case hold at least <strong>1.3 {config.testnet ? "test USDT" : "USDT0"}</strong>, or
+            the activation will fail after the approve.
+          </li>
+        </ul>
         <p>
           {config.testnet ? "Test USDT" : "USDT0 (USD₮0)"} contract:{" "}
           <a href={link(config.usdtAddress)} target="_blank" rel="noreferrer">
@@ -147,7 +162,7 @@ export function App({ config }: { config: MyzcoinConfig }) {
         {!config.testnet && (
           <p className="muted">
             Only USDT0 at this address on Arbitrum One is accepted. USDT on Ethereum, BNB Chain, Tron or any other
-            network will not work. Keep a little ETH on Arbitrum One for gas.
+            network will not work.
           </p>
         )}
       </section>

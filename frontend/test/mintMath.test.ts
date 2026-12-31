@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { estimateMaxMintable, secondsUntilNextTick, validateMintAmount } from "../src/lib/mintMath";
-import { formatCountdown, formatMin, formatUsdt } from "../src/lib/format";
+import { checkGasFunds, formatCountdown, formatMin, formatUsdt } from "../src/lib/format";
 
 const MYZ = 10n ** 18n;
 const base = { activated: true, hasMintedFirst: true, lastMintTimestamp: 1_000n, pausedSnapshotAtMint: 0n };
@@ -66,4 +66,12 @@ test("sanitizeAmountInput keeps only a decimal number", async () => {
   assert.equal(sanitizeAmountInput("1,5"), "1.5");
   assert.equal(sanitizeAmountInput(".5"), "0.5");
   assert.equal(sanitizeAmountInput("1." + "1".repeat(20)), "1." + "1".repeat(18));
+});
+
+test("flags low ETH before activation so gas is not paid out of the 1 USDT0 fee", () => {
+  const ETH = 10n ** 18n;
+  assert.equal(checkGasFunds(ETH / 10_000n, 1_000_000n), "ok");
+  assert.equal(checkGasFunds(4_500_000_000_000n, 1_000_000n), "insufficient");
+  assert.equal(checkGasFunds(0n, 1_299_999n), "insufficient");
+  assert.equal(checkGasFunds(0n, 1_300_000n), "low-eth");
 });

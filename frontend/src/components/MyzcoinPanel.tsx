@@ -49,11 +49,12 @@ export function MyzcoinPanel(props: MyzcoinPanelProps) {
           <p>
             Activate once for {props.config.testnet ? activation.activationFeeLabel : "1 USDT0 on Arbitrum One"} and mint your first {formatMin(INITIAL_MINT_CAP)}. You
             will do a 20-second camera pulse heuristic (video never leaves your device; it is not an identity check). No ID, no sign-up, each wallet
-            activates once.
+            activates once. You also need a little ETH on {props.config.chainName} to pay network gas.
           </p>
           <button onClick={activation.activate} disabled={!["idle", "error", "done"].includes(activation.step)}>
             {activation.step === "idle" || activation.step === "error" ? "Verify & Activate" : STEP_LABELS[activation.step]}
           </button>
+          {activation.gasWarning && <p role="status">{activation.gasWarning}</p>}
           {activation.error && <p role="alert">{activation.error}</p>}
         </div>
       ) : (

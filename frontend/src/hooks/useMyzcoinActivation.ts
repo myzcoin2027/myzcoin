@@ -11,7 +11,7 @@ import {
 } from "../lib/backend";
 import { describeError } from "../lib/errors";
 import { notifyChainChanged } from "../lib/events";
-import { formatUsdt } from "../lib/format";
+import { checkGasFunds, formatUsdt } from "../lib/format";
 
 export type ActivationStep =
   | "idle"
@@ -42,6 +42,7 @@ export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
   const [error, setError] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
   const [isActivated, setIsActivated] = useState<boolean | null>(null);
+  const [gasWarning, setGasWarning] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!provider || !account) return setIsActivated(null);
@@ -57,6 +58,7 @@ export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
   const activate = useCallback(async () => {
     setError(null);
     setTxHash(null);
+    setGasWarning(null);
     try {
       if (!provider || !account) throw new Error("Connect your wallet first.");
       setStep("checking");
@@ -78,6 +80,17 @@ export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
       const balance: bigint = await usdt.balanceOf(wallet);
       if (balance < ACTIVATION_FEE) {
         throw new Error(`Activation costs ${formatUsdt(ACTIVATION_FEE)}; your balance is ${formatUsdt(balance)}.`);
+      }
+      const gas = checkGasFunds(await provider.getBalance(wallet), balance);
+      if (gas === "insufficient") {
+        throw new Error(
+          `Add a little ETH on ${config.chainName} for gas (about 0.0001 ETH) before activating. Without ETH your wallet may charge gas in USDT and the ${formatUsdt(ACTIVATION_FEE)} fee will no longer be covered.`,
+        );
+      }
+      if (gas === "low-eth") {
+        setGasWarning(
+          "Your ETH is low. If your wallet offers to pay the network fee in USDT0, switch it to ETH, or keep at least 1.3 USDT0 so the 1 USDT0 fee is still covered.",
+        );
       }
 
       setStep("challenge");
@@ -125,5 +138,5 @@ export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
     }
   }, [provider, account, config, collectVitalSamples, verifyIdentity]);
 
-  return { step, error, txHash, isActivated, activate, refresh, activationFeeLabel: formatUsdt(ACTIVATION_FEE) };
+  return { step, error, gasWarning, txHash, isActivated, activate, refresh, activationFeeLabel: formatUsdt(ACTIVATION_FEE) };
 }

@@ -1,5 +1,5 @@
 import { formatUnits } from "ethers";
-import { TOKEN_DECIMALS, TOKEN_SYMBOL, USDT_DECIMALS } from "../config";
+import { FEE_WITH_TOKEN_GAS, MIN_GAS_ETH, TOKEN_DECIMALS, TOKEN_SYMBOL, USDT_DECIMALS } from "../config";
 
 function groupThousands(value: string): string {
   const [int, frac] = value.split(".");
@@ -32,4 +32,12 @@ export function sanitizeAmountInput(raw: string, decimals = TOKEN_DECIMALS): str
   const int = cleaned.slice(0, dot);
   const frac = cleaned.slice(dot + 1).replace(/\./g, "").slice(0, decimals);
   return `${int || "0"}.${frac}`;
+}
+
+export type GasFundsStatus = "ok" | "low-eth" | "insufficient";
+
+/** ok: enough ETH for gas; low-eth: wallet would pay gas in USDT0 but can still afford it; insufficient: stop before activating. */
+export function checkGasFunds(ethWei: bigint, usdtUnits: bigint): GasFundsStatus {
+  if (ethWei >= MIN_GAS_ETH) return "ok";
+  return usdtUnits >= FEE_WITH_TOKEN_GAS ? "low-eth" : "insufficient";
 }
