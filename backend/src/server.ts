@@ -18,7 +18,8 @@ export interface AppDeps {
   store?: ChallengeStore;
   engine?: VitalSignalEngine;
   identity?: IdentityVerifier;
-  limiters?: { ip: Limiter; wallet: Limiter };
+  /** Builds a per-minute limiter (Redis-backed in production; in-memory by default). */
+  limiter?: (limitPerMinute: number) => Limiter;
   /** Extra readiness probe (e.g. Redis ping) reported by /health. */
   ready?: () => Promise<boolean>;
   now?: () => number;
@@ -52,14 +53,16 @@ export function createApp(deps: AppDeps) {
   const engine = deps.engine ?? new VitalSignalEngine();
   const proofSigner = new ProofSigner(signer, config.chainId, config.protocolContract);
   const identity = deps.identity ?? identityFromConfig(config);
-  const ipLimiter = deps.limiters?.ip ?? new RateLimiter(config.rateLimitPerMinute, 60_000, now);
-  const walletLimiter = deps.limiters?.wallet ?? new RateLimiter(config.rateLimitPerMinute, 60_000, now);
+  const makeLimiter = deps.limiter ?? ((limit: number) => new RateLimiter(limit, 60_000, now));
+  const limiters = {
+    main: makeLimiter(config.rateLimitPerMinute),
+    selfTest: makeLimiter(config.selfTestRateLimitPerMinute),
+  };
 
-  const enforceRateLimit = async (req: Request, wallet: string) => {
-    if (
-      !(await ipLimiter.allow(`${req.path}|ip|${req.ip}`)) ||
-      !(await walletLimiter.allow(`${req.path}|wallet|${wallet}`))
-    ) {
+  /** Counts each endpoint separately, per client IP and per wallet. */
+  const enforceRateLimit = async (req: Request, wallet: string, kind: keyof typeof limiters = "main") => {
+    const limiter = limiters[kind];
+    if (!(await limiter.allow(`${req.path}|ip|${req.ip}`)) || !(await limiter.allow(`${req.path}|wallet|${wallet}`))) {
       throw new HttpError(429, "rate_limited");
     }
   };
@@ -184,14 +187,14 @@ export function createApp(deps: AppDeps) {
   // Pre-launch rehearsal: same camera pulse check as activation, but no signed proof and nothing on-chain.
   app.post("/auth/self-test/challenge", async (req, res) => {
     const walletAddress = parseWallet(req.body?.walletAddress);
-    await enforceRateLimit(req, walletAddress);
+    await enforceRateLimit(req, walletAddress, "selfTest");
     const challenge = await issueChallenge(walletAddress, "self-test");
     res.status(201).json({ ...challenge, identity: await identity.requestContext(walletAddress) });
   });
 
   app.post("/auth/self-test/attest", async (req, res) => {
     const walletAddress = parseWallet(req.body?.walletAddress);
-    await enforceRateLimit(req, walletAddress);
+    await enforceRateLimit(req, walletAddress, "selfTest");
     const challenge = await consumeChallenge(req.body, walletAddress);
     if (challenge.purpose !== "self-test") throw new HttpError(400, "invalid_or_expired_challenge");
     const vital = engine.check(req.body?.samples, challenge.issuedAtMs, now());
@@ -233,9 +236,7 @@ export async function main(): Promise<void> {
     config,
     signer,
     store: redis ? new RedisChallengeStore(redis) : undefined,
-    limiters: redis
-      ? { ip: new RedisRateLimiter(redis, config.rateLimitPerMinute), wallet: new RedisRateLimiter(redis, config.rateLimitPerMinute) }
-      : undefined,
+    limiter: redis ? (limit) => new RedisRateLimiter(redis, limit) : undefined,
     ready: redis ? () => redis.ping() : undefined,
   });
 

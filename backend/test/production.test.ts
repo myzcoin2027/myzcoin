@@ -25,6 +25,7 @@ test("wallet identity: humanId is bound to the wallet; client-supplied subjectId
     challengeTtlSeconds: 300,
     proofTtlSeconds: 600,
     rateLimitPerMinute: 100,
+    selfTestRateLimitPerMinute: 100,
     corsOrigins: [],
     trustProxy: 0,
   };

@@ -22,6 +22,7 @@ const config: Config = {
   challengeTtlSeconds: 120,
   proofTtlSeconds: 600,
   rateLimitPerMinute: 1000,
+  selfTestRateLimitPerMinute: 1000,
   corsOrigins: [],
 };
 const coder = ethers.AbiCoder.defaultAbiCoder();
@@ -163,6 +164,18 @@ test("rate limits per IP/wallet", async () => {
   assert.deepEqual(await post("/auth/challenge", { walletAddress: wallet }), { status: 429, body: { error: "rate_limited" } });
   clock += 60_000;
   assert.equal((await post("/auth/challenge", { walletAddress: wallet })).status, 201);
+});
+
+test("self-test endpoints have their own stricter limit and leave activation untouched", async () => {
+  await start({ rateLimitPerMinute: 20, selfTestRateLimitPerMinute: 2 });
+  assert.equal((await post("/auth/self-test/challenge", { walletAddress: wallet })).status, 201);
+  assert.equal((await post("/auth/self-test/challenge", { walletAddress: wallet })).status, 201);
+  assert.deepEqual(await post("/auth/self-test/challenge", { walletAddress: wallet }), { status: 429, body: { error: "rate_limited" } });
+  const other = ethers.Wallet.createRandom().address;
+  assert.equal((await post("/auth/self-test/challenge", { walletAddress: other })).status, 429, "per-IP limit applies across wallets");
+  assert.equal((await post("/auth/challenge", { walletAddress: wallet })).status, 201);
+  clock += 60_000;
+  assert.equal((await post("/auth/self-test/challenge", { walletAddress: wallet })).status, 201);
 });
 
 test("self-test runs the human checks without issuing a proof, and its challenges are not interchangeable", async () => {

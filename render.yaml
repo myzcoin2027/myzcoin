@@ -29,6 +29,8 @@ services:
         value: "600"
       - key: RATE_LIMIT_PER_MINUTE
         value: "20"
+      - key: SELF_TEST_RATE_LIMIT_PER_MINUTE
+        value: "5"
       - key: ALLOW_LOCAL_SIGNER
         value: "true"
       - key: ATTESTATION_SIGNER_PRIVATE_KEY

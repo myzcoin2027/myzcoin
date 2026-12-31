@@ -17,6 +17,8 @@ export interface Config {
   challengeTtlSeconds: number;
   proofTtlSeconds: number;
   rateLimitPerMinute: number;
+  /** Stricter limit for the self-test endpoints (no proof, rehearsal only). */
+  selfTestRateLimitPerMinute: number;
   corsOrigins: string[];
   redisUrl?: string;
   /** Express "trust proxy" hop count (1 behind a single load balancer / CDN). */
@@ -108,6 +110,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     challengeTtlSeconds: positiveInt(env, "CHALLENGE_TTL_SECONDS", 300),
     proofTtlSeconds: positiveInt(env, "PROOF_TTL_SECONDS", 600),
     rateLimitPerMinute: positiveInt(env, "RATE_LIMIT_PER_MINUTE", 20),
+    selfTestRateLimitPerMinute: positiveInt(env, "SELF_TEST_RATE_LIMIT_PER_MINUTE", 5),
     corsOrigins,
     redisUrl,
     trustProxy: nonNegativeInt(env, "TRUST_PROXY", 0),
