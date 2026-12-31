@@ -8,13 +8,14 @@
 
 Myzcoin (`MYZ`) is a token whose issuance is tied to the passage of human time. Each activated wallet can mint
 **1 MYZ for every minute** that passes, and no one can mint faster than time itself. The total supply is fixed at
-the number of minutes in a 60-year human lifespan, multiplied by 1% of the world's population:
+the number of minutes in a 60-year human work span (one working life), multiplied by 1% of the world's population:
 
 $$
-\text{Max supply} = \underbrace{83{,}000{,}000}_{\text{1 percent of the human population}} \times \underbrace{(60 \times 365 \times 24 \times 60)}_{31{,}536{,}000\text{ minutes in 60 years}} = 2{,}617{,}488{,}000{,}000{,}000\ \text{MYZ}
+\text{Max supply} = \underbrace{83{,}000{,}000}_{\text{1 percent of the human population}} \times \underbrace{(60 \times 365 \times 24 \times 60)}_{31{,}536{,}000\text{ minutes in a 60-year work span}} = 2{,}617{,}488{,}000{,}000{,}000\ \text{MYZ}
 $$
 
 Here 83,000,000 is **1% of the human population** (about 8,300,000,000 people). The total is approximately $2.62 \times 10^{15}$ MYZ, enforced on-chain and impossible to change.
+The deployed token contract names the 31,536,000-minute constant `LIFESPAN_MINUTES`; it is the same 60-year work span.
 
 ## 1. Motivation
 
