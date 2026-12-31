@@ -47,7 +47,7 @@ See the [risks section of the white paper](docs/whitepaper.md) for the full list
 | Path | Contents |
 |---|---|
 | `contracts/`, `test/` | Solidity contracts and Hardhat tests |
-| `backend/` | Attestation service (challenge, pulse-sample checks, KMS signing) |
+| `backend/` | Attestation service (challenge, pulse-sample checks, attestation signing) |
 | `frontend/` | Vite + React web app |
 | `infra/aws/` | Deployment scripts |
 | `docs/brand/` | Logo (SVG, PNG) and the script that generates it |

@@ -98,9 +98,9 @@ Myzcoin is released by an anonymous team. Trust is therefore placed in code and 
 |---|---|---|
 | `MyzcoinToken` | **No one** (ownership renounced) | None |
 | `MyzcoinProtocol` | `MyzcoinTimelock`, **48-hour delay**, proposed by the Safe | Change the human verifier or the fee receivers. Every change is public for 48 h before it can execute |
-| `SignatureVitalHumanVerifier` | Safe multisig (**2-of-3**, hardware wallets) | Rotate the attestation signer. This is immediate so that a compromised key can be stopped quickly |
+| `SignatureVitalHumanVerifier` | `MyzcoinTimelock`, **48-hour delay**, proposed by the Safe | Rotate the attestation signer. Every rotation is public for 48 h before it can execute. Ownership moved from the Safe to the Timelock on 1 January 2027 ([tx](https://arbiscan.io/tx/0x8c0191fca0804fc373a744fd27c8734524d3af4db043f1f6ef74316afd5e2b5d)) |
 | Emergency pause (`pauseGuardian`) | Safe multisig (**2-of-3**); the Timelock can also pause | Immediately halt activation, minting and deposits. **Withdrawals and MYZ transfers can never be paused.** Only the Timelock (48 h) can appoint or remove the guardian |
-| Attestation signer | KMS/HSM key | Signs human attestations only. It holds no funds and no admin rights |
+| Attestation signer | Key held by the attestation server | Signs human attestations only. It holds no funds and no admin rights |
 
 No party can mint MYZ outside the time rules, change the supply, seize balances, block withdrawals or transfers,
 or alter the fee.
@@ -118,7 +118,7 @@ relative to others. The contract tracks the cumulative paused time on-chain (`pa
 - **Launch time:** `launchTime = 1798736400` = **1 January 2027, 00:00:00 UTC+7**. This value is immutable in the
   contract. Activation is impossible before this instant and opens automatically at it.
 - Contracts were deployed on 29 December 2026 and source-verified on Arbiscan **before** launch so anyone can audit
-  them in advance. The attestation signer can be rotated by the Safe at any time.
+  them in advance. The attestation signer can be rotated only through the Timelock (48 h).
 
 | Contract | Address (Arbitrum One) |
 |---|---|
@@ -127,7 +127,7 @@ relative to others. The contract tracks the cumulative paused time on-chain (`pa
 | SignatureVitalHumanVerifier | [`0x1320a3374e69b531f19e55C007Bcb79103cF347e`](https://arbiscan.io/address/0x1320a3374e69b531f19e55C007Bcb79103cF347e#code) |
 | MyzcoinTimelock | [`0x8375cc19F684FfE3dFF6b1Ee2F36df66664f76e3`](https://arbiscan.io/address/0x8375cc19F684FfE3dFF6b1Ee2F36df66664f76e3#code) |
 | Governance Safe (2-of-3) | [`0xf814ae654B2D755404883bFFC100ff727f5dA615`](https://arbiscan.io/address/0xf814ae654B2D755404883bFFC100ff727f5dA615) |
-| Attestation signer (AWS KMS) | [`0xD67327932587eC5261627EaC1fc962f6cb2D22b5`](https://arbiscan.io/address/0xD67327932587eC5261627EaC1fc962f6cb2D22b5) |
+| Attestation signer | [`0xA48E057aCa1f128B3951cEAE415fdB0002907AB4`](https://arbiscan.io/address/0xA48E057aCa1f128B3951cEAE415fdB0002907AB4) |
 | USDT0 | [`0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9`](https://arbiscan.io/address/0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9) |
 
 **Deprecated pre-rename set (do not use).** An earlier deployment under a previous name, token
@@ -138,7 +138,8 @@ superseded and will be paused by the Safe before launch. Only the addresses in t
 
 - **Attestation is centralized.** Human verification depends on the attestation service and its signing key.
   A compromised or misbehaving service could admit fake humans. The impact is bounded because each fake identity
-  still pays 1 USDT and mints at 1 MYZ per minute. The Safe can rotate the signer immediately.
+  still pays 1 USDT and mints at 1 MYZ per minute. On a compromise the Safe pauses activation immediately, then
+  rotates the signer through the Timelock after 48 h.
 - **No Sybil resistance.** There is no proof of a unique human. One person can run many wallets, each paying
   1 USDT and minting 1 MYZ per minute, so supply growth is bounded by fees and time, not by population.
 - **The camera pulse heuristic is not a liveness or identity proof.** It raises the cost of naive automation, but

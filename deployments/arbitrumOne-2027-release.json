@@ -1,7 +1,7 @@
 {
   "network": "arbitrumOne",
   "chainId": "42161",
-  "checkedAt": "2026-12-29T17:36:14.234Z",
+  "checkedAt": "2026-12-31T18:09:12.637Z",
   "releaseTarget": "2027-01-01T00:00:00+07:00",
   "contracts": {
     "usdt": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
@@ -13,8 +13,9 @@
   "info": {
     "usdtSymbol": "USD₮0",
     "launchTimeIso": "2026-12-31T17:00:00.000Z",
-    "isLaunched": false,
-    "secondsUntilLaunch": 170633,
+    "isLaunched": true,
+    "secondsUntilLaunch": 0,
+    "verifierOwner": "timelock",
     "timelockMinDelaySeconds": 172800,
     "safeThreshold": 2,
     "safeOwners": "0x4D315AFB704EB1400A62f854284872BBf74d743B,0x71DB068Fd92A0c39CcBE9170f7183479Cf5dac67,0x9b3Dc556DdF5d1489201acA5f6f8548855ce029d",
@@ -48,7 +49,7 @@
     "noPausedTimeRecorded": true,
     "tokenOwnershipRenounced": true,
     "protocolOwnedByTimelock": true,
-    "verifierOwnedBySafe": true,
+    "verifierOwnedByGovernance": true,
     "timelockMinDelay": true,
     "timelockSafeRoles": true,
     "timelockNoDeployerRoles": true,
