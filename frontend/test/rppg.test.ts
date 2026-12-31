@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { RppgEstimator, estimateBpm, roiRect, roiStats, skinFraction } from "../src/lib/rppg";
+import { RppgEstimator, captureFraction, estimateBpm, roiRect, roiStats, skinFraction } from "../src/lib/rppg";
 
 type Rgb = [number, number, number];
 /** Skin-tone RGB with a blood-volume pulse (strongest in green), brightness/exposure drift and sensor noise. */
@@ -149,4 +149,12 @@ test("recorded Samsung S25+ (in-app webview, ~17 fps): a face passes; the back o
   const face = replay("s25-face.json");
   assert.ok(face.good >= 18, `face accepted ${face.good}`);
   assert.ok(replay("s25-fist.json").good < 10);
+});
+
+test("progress ring reaches 100% only when every finish condition is met", () => {
+  const p = (elapsedMs: number, good: number, spanMs: number) => ({ elapsedMs, good, spanMs, bpm: null, issue: null });
+  assert.equal(captureFraction(p(0, 0, 0)), 0);
+  assert.equal(captureFraction(p(15_000, 20, 9_500)), 0.75);
+  assert.equal(captureFraction(p(20_000, 20, 9_500)), 0.95);
+  assert.equal(captureFraction(p(25_000, 30, 15_000)), 1);
 });

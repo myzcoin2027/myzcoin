@@ -29,3 +29,42 @@ footer { margin-top: 32px; font-size: 0.85rem; }
 /* Wrapper hugs the video so the face guide (roiRect, set inline) lines up with the analysed region. */
 .video-wrap { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
 .roi-box { position: absolute; border: 2px solid #f0b400; border-radius: 12px; pointer-events: none; }
+/* Progress ring over the camera preview, centred in the band below the face guide (position/size set inline). */
+.capture-ring { position: absolute; left: 50%; aspect-ratio: 1; min-height: 56px; max-height: 120px; transform: translate(-50%, -50%); pointer-events: none; }
+.capture-ring svg { display: block; width: 100%; height: 100%; }
+.capture-ring .disc { fill: rgba(0, 0, 0, 0.55); }
+.capture-ring .track { fill: none; stroke: rgba(255, 255, 255, 0.25); stroke-width: 8; }
+.capture-ring .bar { fill: none; stroke: #f0b400; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease, stroke 0.3s; }
+.capture-ring.ok .bar { stroke: #2da44e; }
+.capture-ring.warn .bar { stroke: #ff7b72; }
+.capture-ring text { fill: #fff; text-anchor: middle; dominant-baseline: middle; font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.capture-ring .pct { font-size: 26px; font-weight: 700; }
+.capture-ring .bpm { font-size: 14px; opacity: 0.9; }
+
+/* New Year 2027 theme: App toggles html.newyear until 2 Jan 2027 00:00 UTC+7 (lib/seasonal.ts). */
+html.newyear body {
+  background:
+    radial-gradient(ellipse at 15% -10%, rgba(245, 183, 0, 0.22), transparent 50%),
+    radial-gradient(ellipse at 90% 0%, rgba(214, 51, 51, 0.16), transparent 45%),
+    Canvas;
+  background-attachment: fixed;
+}
+html.newyear .card { border-color: rgba(245, 183, 0, 0.45); }
+.newyear-banner { text-align: center; background: linear-gradient(135deg, rgba(245, 183, 0, 0.16), rgba(214, 51, 51, 0.12)); border: 1px solid rgba(245, 183, 0, 0.75); }
+.newyear-title { font-size: 1.6rem; font-weight: 800; margin: 4px 0 8px; }
+.newyear-title .gold {
+  background: linear-gradient(90deg, #f5b700, #ff7a45, #f5b700);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: newyear-shimmer 4s linear infinite;
+}
+@keyframes newyear-shimmer { to { background-position: 200% center; } }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+.confetti i { position: absolute; top: -16px; width: 8px; height: 14px; border-radius: 2px; opacity: 0.9; animation-name: confetti-fall; animation-timing-function: linear; animation-iteration-count: 2; }
+@keyframes confetti-fall { to { transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin)); } }
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .newyear-title .gold { animation: none; }
+}

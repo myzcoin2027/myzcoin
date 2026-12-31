@@ -240,14 +240,28 @@ export function roiRect(videoW: number, videoH: number): { x: number; y: number;
 
 /** Pulse samples needed before the capture can finish. */
 export const RPPG_TARGET_SAMPLES = 20;
+/** Minimum capture time. */
+export const RPPG_MIN_DURATION_MS = 20_000;
+/** Accepted samples must span at least this long. */
+export const RPPG_MIN_SPAN_MS = 10_000;
 
 export interface CaptureProgress {
   elapsedMs: number;
   /** Accepted pulse samples so far, out of RPPG_TARGET_SAMPLES. */
   good: number;
+  /** Time between the first and latest accepted sample. */
+  spanMs: number;
   bpm: number | null;
   /** Why the latest reading was rejected, if it was. */
   issue: "no_face" | "no_pulse" | null;
+}
+
+/**
+ * Share of the capture completed, 0..1. Reaches 1 only when every finish condition is met
+ * (enough samples, minimum duration, minimum sample span), so a full ring means the check is done.
+ */
+export function captureFraction(p: CaptureProgress, durationMs = RPPG_MIN_DURATION_MS): number {
+  return Math.max(0, Math.min(1, p.good / RPPG_TARGET_SAMPLES, p.elapsedMs / durationMs, p.spanMs / RPPG_MIN_SPAN_MS));
 }
 
 /** Diagnostics emitted every ~500 ms when `onDebug` is set (for on-screen debugging / recorded test logs). */
@@ -290,7 +304,7 @@ export interface CaptureOptions {
  * (~every 500 ms) for the backend's VitalSignalEngine. Frames never leave the device.
  */
 export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSample[]> {
-  const { video, durationMs = 20_000, maxDurationMs = 60_000, onProgress, onDebug, signal } = opts;
+  const { video, durationMs = RPPG_MIN_DURATION_MS, maxDurationMs = 60_000, onProgress, onDebug, signal } = opts;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera is not available in this browser.");
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
@@ -316,6 +330,7 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
     let fps = 0;
     let lastRgb: [number, number, number] = [0, 0, 0];
     let lastSkin = 0;
+    let span = 0;
     await new Promise<void>((resolve, reject) => {
       const frame = () => {
         if (signal?.aborted) return reject(new Error("Vital capture cancelled."));
@@ -344,6 +359,7 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
           if (est && ok) {
             samples.push({ t: now, bpm: est.bpm, q: Math.round(est.quality * 100) / 100, skin: Math.round(est.skin * 100) / 100 });
           }
+          span = samples.length ? samples[samples.length - 1].t - samples[0].t : 0;
           if (now - fpsSince >= 1000) {
             fps = (frames * 1000) / (now - fpsSince);
             frames = 0;
@@ -369,13 +385,13 @@ export async function captureVitalSamples(opts: CaptureOptions): Promise<VitalSa
           onProgress?.({
             elapsedMs: now - start,
             good: samples.length,
+            spanMs: span,
             bpm: ok ? est!.bpm : null,
             issue: !est || ok ? null : est.skin < RPPG_MIN_SKIN ? "no_face" : "no_pulse",
           });
           nextSample = now + 450 + Math.random() * 100;
         }
-        const span = samples.length ? samples[samples.length - 1].t - samples[0].t : 0;
-        if (now - start >= durationMs && samples.length >= RPPG_TARGET_SAMPLES && span >= 10_000) return resolve();
+        if (now - start >= durationMs && samples.length >= RPPG_TARGET_SAMPLES && span >= RPPG_MIN_SPAN_MS) return resolve();
         if (now - start >= maxDurationMs) return resolve();
         // Timer (not requestAnimationFrame) so a covered window keeps sampling at ~30 fps.
         setTimeout(frame, 33);

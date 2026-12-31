@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Contract, JsonRpcProvider } from "ethers";
 import { LAUNCH_TIME, TOKEN_NAME, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { useWallet } from "../hooks/useWallet";
@@ -6,8 +6,10 @@ import { MyzcoinPanel } from "../components/MyzcoinPanel";
 import { PoolPanel } from "../components/PoolPanel";
 import { SelfTestPanel } from "../components/SelfTestPanel";
 import { VitalsDebug, type DebugRow } from "../components/VitalsDebug";
+import { CaptureRing } from "../components/CaptureRing";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
-import { RPPG_TARGET_SAMPLES, captureVitalSamples, roiRect, type CaptureProgress } from "../lib/rppg";
+import { RPPG_MIN_DURATION_MS, captureVitalSamples, roiRect, type CaptureProgress } from "../lib/rppg";
+import { isNewYear2027 } from "../lib/seasonal";
 import { isMobileBrowser, walletDeepLinks } from "../lib/walletLinks";
 import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
@@ -43,6 +45,30 @@ function launchCountdown(nowMs: number, launchTime: number): string | null {
   return `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
 }
 
+/** Confetti for the New Year theme: a few CSS-animated pieces that fall twice and stop. */
+function Confetti() {
+  const colors = ["#f5b700", "#ff7a45", "#d63333", "#2da44e", "#2f6feb", "#ffffff"];
+  return (
+    <div className="confetti" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, i) => (
+        <i
+          key={i}
+          style={
+            {
+              left: `${(i * 37) % 100}%`,
+              background: colors[i % colors.length],
+              animationDuration: `${6 + ((i * 7) % 5)}s`,
+              animationDelay: `${(i * 0.45) % 6}s`,
+              "--drift": `${((i * 13) % 9) * 10 - 40}px`,
+              "--spin": `${360 + ((i * 53) % 360)}deg`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Testnet-only fallback identity (backend IDENTITY_PROVIDER=dev): one random subject per browser. */
 function devSubjectId(): string {
   const key = "myzcoin.devSubjectId";
@@ -59,6 +85,10 @@ export function App({ config }: { config: MyzcoinConfig }) {
   const now = useNow();
   const launchTime = useLaunchTime(config);
   const countdown = launchCountdown(now, launchTime);
+  const newYear = isNewYear2027(now);
+  useEffect(() => {
+    document.documentElement.classList.toggle("newyear", newYear);
+  }, [newYear]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [vitals, setVitals] = useState<CaptureProgress | null>(null);
   const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
@@ -83,12 +113,12 @@ export function App({ config }: { config: MyzcoinConfig }) {
 
   const collectVitalSamples = useCallback(async (): Promise<VitalSample[]> => {
     if (!videoRef.current) throw new Error("Camera view is not ready.");
-    setVitals({ elapsedMs: 0, good: 0, bpm: null, issue: null });
+    setVitals({ elapsedMs: 0, good: 0, spanMs: 0, bpm: null, issue: null });
     if (debug) setDebugLog([]);
     try {
       return await captureVitalSamples({
         video: videoRef.current,
-        durationMs: 20_000,
+        durationMs: RPPG_MIN_DURATION_MS,
         onProgress: setVitals,
         onDebug: debug
           ? ({ roi, trace, ...row }) => {
@@ -131,6 +161,20 @@ export function App({ config }: { config: MyzcoinConfig }) {
           {config.testnet && " · TESTNET"}
         </p>
       </header>
+
+      {newYear && (
+        <section className="card newyear-banner">
+          <p className="newyear-title">
+            <span aria-hidden="true">🎆</span> <span className="gold">Happy New Year 2027</span>{" "}
+            <span aria-hidden="true">🎆</span>
+          </p>
+          <p>
+            {TOKEN_NAME} went live at 00:00 on 1 January 2027 (UTC+7). 2027 has 525,600 minutes: 1 {TOKEN_SYMBOL} for
+            each minute of your year.
+          </p>
+        </section>
+      )}
+      {newYear && !vitals && <Confetti />}
 
       <section className="card fee">
         <p>
@@ -250,12 +294,17 @@ export function App({ config }: { config: MyzcoinConfig }) {
           />
           {vitals && (() => {
             const r = roiRect(videoSize[0], videoSize[1]);
-            return <div className="roi-box" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }} />;
+            const below = 1 - (r.y + r.h);
+            return (
+              <>
+                <div className="roi-box" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }} />
+                <CaptureRing progress={vitals} style={{ top: `${(1 - below / 2) * 100}%`, height: `${below * 92}%` }} />
+              </>
+            );
           })()}
         </div>
         {vitals && (
           <p>
-            {Math.min(100, Math.round((vitals.good / RPPG_TARGET_SAMPLES) * 100))}% ·{" "}
             {vitals.issue === "no_face"
               ? "no face detected: move closer so your face fills the yellow box"
               : vitals.issue === "no_pulse"
