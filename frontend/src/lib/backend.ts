@@ -36,7 +36,8 @@ export interface Attestation {
 }
 
 /** Free hosting answers 502/503 (without CORS headers, so the browser reports a network error) while it wakes up. */
-export const COLD_START_RETRY_MS = [2000, 4000, 8000, 10000, 10000, 10000, 10000];
+/** About 3 minutes in total: Render cold starts usually take 20-60 s but have been seen to exceed 2 minutes. */
+export const COLD_START_RETRY_MS = [2000, 4000, 8000, 10000, ...Array<number>(10).fill(15000)];
 
 export async function post<T>(url: string, body: unknown, retryDelaysMs: readonly number[] = COLD_START_RETRY_MS): Promise<T> {
   let res: Response | undefined;
@@ -49,7 +50,7 @@ export async function post<T>(url: string, body: unknown, retryDelaysMs: readonl
       });
       if ((res.status !== 502 && res.status !== 503) || attempt >= retryDelaysMs.length) break;
     } catch (err) {
-      if (attempt >= retryDelaysMs.length) throw new Error("Cannot reach the attestation server. Please try again in a minute.");
+      if (attempt >= retryDelaysMs.length) throw new Error("Cannot reach the attestation server. Please try again in a few minutes.");
     }
     await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
   }

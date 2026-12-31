@@ -16,7 +16,7 @@ export interface MyzcoinPanelProps {
 
 const STEP_LABELS: Record<string, string> = {
   checking: "Checking…",
-  challenge: "Preparing…",
+  challenge: "Connecting to server (can take up to 3 minutes)…",
   identity: "Preparing…",
   sampling: "Reading your pulse…",
   attesting: "Issuing human proof…",

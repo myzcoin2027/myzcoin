@@ -15,7 +15,7 @@ interface Props {
   collectVitalSamples: (challenge: Challenge) => Promise<VitalSample[]>;
 }
 
-const STEP_LABEL = { challenge: "Preparing…", identity: "Preparing…", sampling: "Reading pulse…", checking: "Checking…" };
+const STEP_LABEL = { challenge: "Connecting to server (can take up to 3 minutes)…", identity: "Preparing…", sampling: "Reading pulse…", checking: "Checking…" };
 type Step = keyof typeof STEP_LABEL | "idle";
 
 /** Rehearses the camera pulse heuristic before launch. No payment, no proof, no on-chain transaction. */

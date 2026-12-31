@@ -47,6 +47,14 @@ services:
     rootDir: frontend
     buildCommand: npm ci && npm test && npm run build
     staticPublishPath: dist
+    # Block framing (clickjacking of the wallet dApp).
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'
     envVars:
       - key: NODE_VERSION
         value: "22"
