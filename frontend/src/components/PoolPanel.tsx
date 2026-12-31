@@ -37,13 +37,25 @@ export function PoolPanel({ provider, account, config }: { provider: BrowserProv
       if (value <= 0n) throw new Error("Enter an amount.");
       const signer = await provider.getSigner();
       const protocol = new Contract(config.protocolAddress, PROTOCOL_ABI, signer);
+      const reader = new Contract(config.protocolAddress, PROTOCOL_ABI, provider);
       if (kind === "deposit") {
         const token = new Contract(config.tokenAddress, ERC20_ABI, signer);
+        // Check on-chain limits before asking the wallet for any approval.
+        const [user, depositable, balance] = await Promise.all([
+          reader.users(account),
+          reader.getMaxDepositable(account),
+          token.balanceOf(account),
+        ]);
+        if (!user.activated) throw new Error("Activate your wallet before depositing.");
+        if (value > BigInt(depositable)) throw new Error(`You can deposit at most ${formatMin(BigInt(depositable))} now.`);
+        if (value > BigInt(balance)) throw new Error(`Your balance is ${formatMin(BigInt(balance))}.`);
         if ((await token.allowance(account, config.protocolAddress)) < value) {
           await (await token.approve(config.protocolAddress, value)).wait();
         }
         await (await protocol.deposit(value)).wait();
       } else {
+        const user = await reader.users(account);
+        if (value > BigInt(user.poolBalance)) throw new Error(`You have ${formatMin(BigInt(user.poolBalance))} in the pool.`);
         await (await protocol.withdraw(value)).wait();
       }
       setAmount("");
