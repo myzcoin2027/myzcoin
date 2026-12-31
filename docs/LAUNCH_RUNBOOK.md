@@ -169,7 +169,21 @@ curl -s https://<backend>/health
 | เหตุการณ์ | สิ่งที่ต้องทำ | ใช้เวลา |
 |---|---|---|
 | พบ bug หรือมีพฤติกรรมผิดปกติ | Safe (2/3) เรียก `protocol.pause()` เพื่อหยุด activate, mint และ deposit ส่วน withdraw และ transfer ยังทำงานตามปกติ นาทีระหว่าง pause จะไม่ถูกนับเป็นสิทธิ์ mint หรือ deposit | ทันที |
-| attestation signer key รั่ว | Safe (2/3) เรียก `verifier.setAttestationSigner(<key ใหม่>)` | ทันที |
+| attestation signer key รั่ว | **ถ้า verifier ยังเป็นของ Safe:** Safe (2/3) เรียก `verifier.setAttestationSigner(<key ใหม่>)` | ทันที |
+| attestation signer key รั่ว (หลังย้าย verifier ให้ Timelock) | 1) Safe เรียก `protocol.pause()` ทันที 2) `NEW_ATTESTATION_SIGNER=0x… npx hardhat run scripts/rotate-attestation-signer.ts --network arbitrumOne` แล้ว Safe เซ็นไฟล์ `…-1-schedule.json` 3) รอ 48 ชม. แล้วเซ็น `…-2-execute.json` 4) เปลี่ยน key ใน backend แล้ว `unpause()` ระหว่าง pause ผู้ใช้ยัง withdraw และ transfer ได้ | 48 ชม. |
 | backend มีปัญหา | ปิด `/auth/attest` ชั่วคราว ระบบจะ activate wallet ใหม่ไม่ได้ แต่ mint, transfer และ withdraw ยังทำงานตามปกติ | ทันที |
 | ต้องเปลี่ยน verifier หรือ receiver | Safe ส่ง `schedule` ผ่าน Timelock แล้วรอ 48 ชม. จึง `execute` | 48 ชม. |
 | พบ bug ที่ต้องแก้ code | สั่ง `pause()` ก่อน แล้ว deploy ชุดใหม่และย้ายผู้ใช้ (contract upgrade ไม่ได้) | หลายวัน |
+
+## ย้ายเจ้าของ verifier จาก Safe ไปให้ Timelock (48 ชม.)
+
+ทำให้การเปลี่ยน attestation signer ต้องประกาศล่วงหน้า 48 ชม. ถ้า Safe ถูกยึด คนร้ายจะเปลี่ยน signer ทันทีไม่ได้
+
+1. `npx hardhat run scripts/transfer-verifier-to-timelock.ts --network arbitrumOne` สคริปต์ตรวจ Timelock บน chain
+   (delay, role ของ Safe, เป็น owner ของ protocol) แล้วเขียน `deployments/arbitrumOne-safe-tx-verifier-to-timelock.json`
+2. Safe{Wallet} → Transaction Builder → ลากไฟล์เข้าไป ตรวจว่า `to` = verifier `0x1320…347e`,
+   method `transferOwnership`, `newOwner` = Timelock `0x8375…76e3` และ calldata
+   `0xf2fde38b0000000000000000000000008375cc19f684ffe3dff6b1ee2f36df66664f76e3`
+   (verifier ใช้ `Ownable` แบบขั้นเดียว ถ้า address ผิดจะเอาคืนไม่ได้)
+3. owner 2 ใน 3 เซ็นและ execute แล้วตรวจ `verifier.owner()` = Timelock
+4. รัน `scripts/release-check.ts` อีกครั้ง `verifierOwnedByGovernance` ต้องผ่านและ `verifierOwner: timelock`

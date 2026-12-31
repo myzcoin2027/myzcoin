@@ -319,7 +319,10 @@ export async function runReleaseCheck(
   // Ownership
   checks.tokenOwnershipRenounced = (await token.owner()) === ethers.ZeroAddress;
   checks.protocolOwnedByTimelock = eq(await protocol.owner(), c.timelock);
-  checks.verifierOwnedBySafe = eq(await verifier.owner(), cfg.safe);
+  // Deployed Safe-owned; may later move to the Timelock (scripts/transfer-verifier-to-timelock.ts).
+  const verifierOwner = await verifier.owner();
+  checks.verifierOwnedByGovernance = eq(verifierOwner, cfg.safe) || eq(verifierOwner, c.timelock);
+  info.verifierOwner = eq(verifierOwner, c.timelock) ? "timelock" : eq(verifierOwner, cfg.safe) ? "safe" : verifierOwner;
   const minDelay = await timelock.getMinDelay();
   info.timelockMinDelaySeconds = Number(minDelay);
   checks.timelockMinDelay = minDelay >= cfg.timelockMinDelay;

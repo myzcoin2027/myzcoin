@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "chainId": "42161",
+  "createdAt": 1798739103023,
+  "meta": {
+    "name": "Myzcoin: transfer verifier ownership to Timelock",
+    "description": "SignatureVitalHumanVerifier.transferOwnership 0xf814ae654B2D755404883bFFC100ff727f5dA615 -> 0x8375cc19F684FfE3dFF6b1Ee2F36df66664f76e3 (MyzcoinTimelock, 172800s delay)",
+    "createdFromSafeAddress": "0xf814ae654B2D755404883bFFC100ff727f5dA615"
+  },
+  "transactions": [
+    {
+      "to": "0x1320a3374e69b531f19e55C007Bcb79103cF347e",
+      "value": "0",
+      "data": "0xf2fde38b0000000000000000000000008375cc19f684ffe3dff6b1ee2f36df66664f76e3",
+      "contractMethod": {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "newOwner",
+            "type": "address"
+          }
+        ],
+        "name": "transferOwnership",
+        "payable": false
+      },
+      "contractInputsValues": {
+        "newOwner": "0x8375cc19F684FfE3dFF6b1Ee2F36df66664f76e3"
+      }
+    }
+  ]
+}
