@@ -89,7 +89,7 @@ export function useMyzcoinActivation(opts: UseMyzcoinActivationOptions) {
       }
       if (gas === "low-eth") {
         setGasWarning(
-          "Your ETH is low. If your wallet offers to pay the network fee in USDT0, switch it to ETH, or keep at least 1.3 USDT0 so the 1 USDT0 fee is still covered.",
+          "Your ETH is too low to pay gas, so your wallet will likely pay the network fee in USDT0 (about $0.12 per transaction, two transactions). You hold at least 1.3 USDT0, so the 1 USDT0 fee is still covered. Do not spend USDT0 elsewhere until activation completes. To pay gas in ETH instead, add about 0.0001 ETH first.",
         );
       }
 
