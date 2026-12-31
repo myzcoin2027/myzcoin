@@ -3,7 +3,7 @@ import { Contract, parseUnits, type BrowserProvider } from "ethers";
 import { TOKEN_DECIMALS, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { ERC20_ABI, PROTOCOL_ABI } from "../lib/abi";
 import { describeError } from "../lib/errors";
-import { formatMin } from "../lib/format";
+import { formatMin, sanitizeAmountInput } from "../lib/format";
 import { notifyChainChanged, onChainChanged } from "../lib/events";
 
 /** Pool: deposit up to 1 MYZ per unpaused minute since the last deposit; withdraw any time (never paused). */
@@ -62,7 +62,7 @@ export function PoolPanel({ provider, account, config }: { provider: BrowserProv
         In pool: <b>{state ? formatMin(state.pooled) : "…"}</b> · Depositable now: {state ? formatMin(state.depositable) : "…"}
       </p>
       <div className="row">
-        <input inputMode="decimal" placeholder={`Amount (${TOKEN_SYMBOL})`} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <input inputMode="decimal" pattern="[0-9]*[.]?[0-9]*" placeholder={`Amount (${TOKEN_SYMBOL})`} value={amount} onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))} />
         <button onClick={() => run("deposit")} disabled={busy}>Deposit</button>
         <button onClick={() => run("withdraw")} disabled={busy}>Withdraw</button>
       </div>

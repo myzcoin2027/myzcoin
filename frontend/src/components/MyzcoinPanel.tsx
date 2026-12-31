@@ -3,7 +3,7 @@ import type { BrowserProvider } from "ethers";
 import { INITIAL_MINT_CAP, TOKEN_SYMBOL, type MyzcoinConfig } from "../config";
 import { useMyzcoinActivation } from "../hooks/useMyzcoinActivation";
 import { useMyzcoinMint } from "../hooks/useMyzcoinMint";
-import { formatMin } from "../lib/format";
+import { formatMin, sanitizeAmountInput } from "../lib/format";
 import type { Challenge, IdentityEvidence, VitalSample } from "../lib/backend";
 
 export interface MyzcoinPanelProps {
@@ -64,9 +64,10 @@ export function MyzcoinPanel(props: MyzcoinPanelProps) {
           <p>Remaining supply: {mint.labels.remainingSupply}</p>
           <input
             inputMode="decimal"
+            pattern="[0-9]*[.]?[0-9]*"
             placeholder={`Amount (${TOKEN_SYMBOL})`}
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))}
           />
           <button onClick={() => mint.mint(amount)} disabled={mint.minting || mint.paused}>
             {mint.minting ? "Minting…" : `Mint ${TOKEN_SYMBOL}`}

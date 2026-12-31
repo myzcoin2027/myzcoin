@@ -57,3 +57,13 @@ test("validates mint amounts and warns before partial mints", () => {
   // Remaining supply below accrued cap: minting all remaining supply is not a partial mint.
   assert.deepEqual(validateMintAmount(2n * MYZ, 5n * MYZ, 2n * MYZ), { ok: true, partial: false });
 });
+
+test("sanitizeAmountInput keeps only a decimal number", async () => {
+  const { sanitizeAmountInput } = await import("../src/lib/format");
+  assert.equal(sanitizeAmountInput("12abc"), "12");
+  assert.equal(sanitizeAmountInput("-1e5"), "15");
+  assert.equal(sanitizeAmountInput("1.2.3"), "1.23");
+  assert.equal(sanitizeAmountInput("1,5"), "1.5");
+  assert.equal(sanitizeAmountInput(".5"), "0.5");
+  assert.equal(sanitizeAmountInput("1." + "1".repeat(20)), "1." + "1".repeat(18));
+});

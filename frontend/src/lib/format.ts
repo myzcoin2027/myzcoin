@@ -23,3 +23,13 @@ export function formatCountdown(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** Keeps only digits and one decimal point (comma becomes a point; up to 18 decimals). */
+export function sanitizeAmountInput(raw: string, decimals = TOKEN_DECIMALS): string {
+  const cleaned = raw.replace(/,/g, ".").replace(/[^\d.]/g, "");
+  const dot = cleaned.indexOf(".");
+  if (dot < 0) return cleaned;
+  const int = cleaned.slice(0, dot);
+  const frac = cleaned.slice(dot + 1).replace(/\./g, "").slice(0, decimals);
+  return `${int || "0"}.${frac}`;
+}
